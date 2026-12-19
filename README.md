@@ -4,6 +4,13 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 
 > This is a personal, community project. It is not made by or affiliated with the Zen Browser team or Mozilla.
 
+<p align="center">
+  <img src="docs/screenshots/browser.webp" width="200" alt="Browsing with the floating bottom bar">
+  <img src="docs/screenshots/drawer.webp" width="200" alt="A themed space with an essential, a folder and tabs">
+  <img src="docs/screenshots/menu.webp" width="200" alt="Space menu">
+  <img src="docs/screenshots/switcher.webp" width="200" alt="Tab switcher">
+</p>
+
 ## Features
 
 - **Spaces.** Keep separate sets of tabs for work, personal and anything else. Each space has its own name, icon (Zen icons or any emoji) and gradient colour theme.
@@ -102,3 +109,7 @@ Design notes and implementation status are in [`docs/spec.md`](docs/spec.md).
 - Space and folder icons from [Ionicons](https://ionic.io/ionicons) (MIT), the same set desktop Zen uses
 - [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill
 - [Reorderable](https://github.com/Calvin-LL/Reorderable) for drag-to-reorder lists
+
+## License
+
+[Mozilla Public License 2.0](LICENSE), the same license as Zen Browser and Firefox.
