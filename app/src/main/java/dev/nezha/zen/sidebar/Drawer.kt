@@ -36,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -67,6 +66,7 @@ import dev.nezha.zen.Components
 import dev.nezha.zen.components
 import dev.nezha.zen.addons.ExtensionsDialog
 import dev.nezha.zen.importer.importDesktopSession
+import dev.nezha.zen.ui.ZenMenu
 import dev.nezha.zen.ui.SpaceIcon
 import dev.nezha.zen.ui.THEME_PRESETS
 import dev.nezha.zen.ui.ZEN_ICON_PATHS
@@ -242,7 +242,7 @@ private fun SpaceHeader(c: Components, space: Space?, count: Int, showDialog: Sh
         if (editing) TextButton(onClick = onToggleEdit) { Text("Done") }
         Box {
             IconButton(onClick = { menu = true }) { Text("⋯") }
-            DropdownMenu(menu, { menu = false }) {
+            ZenMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text("New space") }, {
                     menu = false
                     showDialog { TextInputDialog("New space", "", showDialog) { name -> c.sidebar.update { it.newSpace(name) } } }
@@ -382,7 +382,7 @@ private fun FolderRow(c: Components, folder: Folder, showDialog: ShowDialog, han
             Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             if (handle != null) handle() else Text(if (folder.collapsed) "›" else "⌄", style = MaterialTheme.typography.bodyLarge)
         }
-        DropdownMenu(open, { open = false }) {
+        ZenMenu(open, { open = false }) {
             DropdownMenuItem({ Text("Rename folder") }, {
                 open = false
                 showDialog { TextInputDialog("Rename folder", folder.name, showDialog) { name -> c.sidebar.update { it.updateFolder(folder.id) { f -> f.copy(name = name) } } } }
@@ -403,7 +403,7 @@ private fun FolderRow(c: Components, folder: Folder, showDialog: ShowDialog, han
 private fun TabMenu(c: Components, id: String, expanded: Boolean, onDismiss: () -> Unit, showDialog: ShowDialog, label: String) {
     val meta = c.sidebar.state.value.tabMeta[id] ?: return
     val url = { c.store.state.tabs.find { it.id == id }?.content?.url.orEmpty() }
-    DropdownMenu(expanded, onDismiss) {
+    ZenMenu(expanded, onDismiss) {
         val item = @Composable { text: String, action: () -> Unit -> DropdownMenuItem({ Text(text) }, { onDismiss(); action() }) }
         item("Rename") {
             showDialog { TextInputDialog("Rename", meta.zenStaticLabel ?: label, showDialog) { name -> c.sidebar.update { it.renameTab(id, name) } } }

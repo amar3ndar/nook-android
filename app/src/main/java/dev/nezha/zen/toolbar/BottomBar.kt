@@ -32,7 +32,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,6 +72,7 @@ import dev.nezha.zen.sidebar.newTab
 import dev.nezha.zen.Components
 import dev.nezha.zen.addons.ExtensionsDialog
 import dev.nezha.zen.components
+import dev.nezha.zen.ui.ZenMenu
 import dev.nezha.zen.ui.pathIcon
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.selector.selectedTab
@@ -238,7 +238,7 @@ private fun EngineChip(c: Components) {
             Text("⌄", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
         }
         // Non-focusable so picking an engine mid-typing keeps the search field (and keyboard) up.
-        DropdownMenu(open, { open = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
+        ZenMenu(open, { open = false }, focusable = false) {
             SearchEngine.entries.forEach { e ->
                 DropdownMenuItem(
                     text = { Text(e.label, fontWeight = if (e == c.searchEngine) FontWeight.Bold else null) },
@@ -337,7 +337,7 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
         Chip(Modifier.clickable { open = true }, CircleShape) {
             Text("•••", fontWeight = FontWeight.Black, fontSize = 13.sp)
         }
-        DropdownMenu(open, { open = false }) {
+        ZenMenu(open, { open = false }) {
             val item = @Composable { text: String, enabled: Boolean, action: () -> Unit ->
                 DropdownMenuItem({ Text(text) }, { open = false; action() }, enabled = enabled)
             }
