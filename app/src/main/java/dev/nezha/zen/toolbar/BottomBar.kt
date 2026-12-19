@@ -237,7 +237,8 @@ private fun EngineChip(c: Components) {
             EngineBadge(c.searchEngine, 20.dp)
             Text("⌄", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
         }
-        DropdownMenu(open, { open = false }) {
+        // Non-focusable so picking an engine mid-typing keeps the search field (and keyboard) up.
+        DropdownMenu(open, { open = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
             SearchEngine.entries.forEach { e ->
                 DropdownMenuItem(
                     text = { Text(e.label, fontWeight = if (e == c.searchEngine) FontWeight.Bold else null) },
