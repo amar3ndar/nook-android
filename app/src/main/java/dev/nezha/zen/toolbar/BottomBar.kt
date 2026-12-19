@@ -247,9 +247,7 @@ private fun EngineChip(c: Components) {
 
 @Composable
 private fun EngineBadge(e: SearchEngine, size: Dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(Color(e.color)), contentAlignment = Alignment.Center) {
-        Text(e.letter, color = Color.White, fontSize = (size.value * 0.55f).sp, fontWeight = FontWeight.Bold)
-    }
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(e.icon), e.label, Modifier.size(size))
 }
 
 /** The one pinned extension's browser action (per-tab override applied), with its badge. */
