@@ -22,10 +22,6 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
-    packaging {
-        // Compress libxul & co. inside the APK: ~220 MB -> ~105 MB download; Android unpacks them at install.
-        jniLibs.useLegacyPackaging = true
-    }
     buildTypes {
         release {
             optimization {
