@@ -5,10 +5,14 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 > This is a personal, community project. It is not made by or affiliated with the Zen Browser team or Mozilla.
 
 <p align="center">
-  <img src="docs/screenshots/browser.webp" width="200" alt="Browsing with the floating bottom bar">
-  <img src="docs/screenshots/drawer.webp" width="200" alt="A themed space with an essential, a folder and tabs">
-  <img src="docs/screenshots/menu.webp" width="200" alt="Space menu">
-  <img src="docs/screenshots/switcher.webp" width="200" alt="Tab switcher">
+  <img src="docs/screenshots/browser.webp" width="250" alt="Browsing with the floating bottom bar">
+  <img src="docs/screenshots/drawer.webp" width="250" alt="A themed space with essentials, a pinned tab, a folder and tabs">
+  <img src="docs/screenshots/spaces.webp" width="250" alt="Long-press the space button to switch spaces">
+</p>
+<p align="center">
+  <img src="docs/screenshots/theme.webp" width="250" alt="Per-space gradient themes">
+  <img src="docs/screenshots/engines.webp" width="250" alt="Search engine picker">
+  <img src="docs/screenshots/menu.webp" width="250" alt="Browser menu">
 </p>
 
 ## Features
