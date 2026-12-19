@@ -17,7 +17,7 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 - **Pinned tabs and folders.** Pin the sites you use all the time, and group them into folders. Closing a pinned tab unloads it and resets it to its pinned page instead of deleting it.
 - **Essentials.** Up to 6 always-there sites shown as tiles at the top of every space.
 - **Per-space cookie isolation (optional).** Turn a space into a container so its logins and cookies stay separate from other spaces.
-- **Floating bottom bar.** Home (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, a button you choose (New tab by default, or an extension), and a menu.
+- **Floating bottom bar.** A space button (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, a button you choose (New tab by default, or an extension), and a menu.
 - **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
 - **Import from desktop Zen.** Bring your spaces, folders, pinned tabs and essentials over from Zen on your computer.
 - **Tidy by default.** Regular (unpinned) tabs that you haven't used for 3 days close automatically. Recently closed tabs can be reopened.
@@ -40,7 +40,7 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 
 | Button | What it does |
 | --- | --- |
-| Home | Opens the drawer with your spaces, essentials, folders and tabs |
+| Space button | Shows the current space's icon. Tap to open the drawer with your spaces, essentials, folders and tabs; long-press to jump to another space or create a new one |
 | Engine chip (left of the search box) | Choose the search engine: DuckDuckGo, Google, Bing, Startpage or Brave |
 | Search box | Type an address or a search. Tap it to see and edit the full URL |
 | Mic | Search by voice (needs a voice input app, such as Google, installed) |

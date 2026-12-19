@@ -1,5 +1,12 @@
 package dev.nezha.zen.toolbar
 
+import dev.nezha.zen.sidebar.newSpace
+import dev.nezha.zen.sidebar.switchSpace
+import dev.nezha.zen.ui.accent
+import dev.nezha.zen.ui.SpaceIcon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.delay
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -80,7 +87,6 @@ import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.ktx.util.URLStringUtils
 
 // Material Design icons (Apache 2.0), 24-unit viewport.
-private val HomeIcon = pathIcon("M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z", 24f)
 private val MicIcon = pathIcon(
     "M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11L5,11c0,3.41 2.72,6.23 6,6.72L11,21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z",
     24f,
@@ -105,9 +111,7 @@ fun BottomBar(tabCount: Int, onHome: () -> Unit, onTabs: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Chip(Modifier.clickable(onClick = onHome), CircleShape) {
-            Icon(HomeIcon, "Spaces and folders", Modifier.size(22.dp))
-        }
+        SpaceButton(c, onHome)
         SearchPill(c, Modifier.weight(1f))
         Chip(Modifier.clickable(onClick = onTabs), CircleShape) {
             Box(
@@ -120,6 +124,57 @@ fun BottomBar(tabCount: Int, onHome: () -> Unit, onTabs: () -> Unit) {
         if (customizing) SecondaryButtonDialog(c) { customizing = false }
         MoreMenu(c, onFind = { finding = true }, onCustomize = { customizing = true })
     }
+}
+
+/**
+ * Opens spaces and folders. Shows the active space's icon (letter if none) in its accent colour;
+ * long-press lists spaces to jump to, plus New space.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SpaceButton(c: Components, onOpen: () -> Unit) {
+    val sidebar by c.sidebar.state.collectAsState()
+    val spaces = sidebar.spaces.sortedBy { it.position }
+    val active = spaces.find { it.uuid == sidebar.activeSpaceId }
+    var menu by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    val showDialog: dev.nezha.zen.sidebar.ShowDialog = { dialog = it }
+    Box {
+        Chip(Modifier.combinedClickable(onClick = onOpen, onLongClick = { menu = true }), CircleShape) {
+            CompositionLocalProvider(LocalContentColor provides (active?.theme.accent ?: LocalContentColor.current)) {
+                SpaceIcon(active?.icon, active?.name ?: "Space", 24.dp)
+            }
+        }
+        ZenMenu(menu, { menu = false }) {
+            spaces.forEach { s ->
+                DropdownMenuItem(
+                    text = { Text(s.name, fontWeight = if (s.uuid == active?.uuid) FontWeight.Bold else null) },
+                    leadingIcon = {
+                        CompositionLocalProvider(LocalContentColor provides (s.theme.accent ?: LocalContentColor.current)) {
+                            SpaceIcon(s.icon, s.name, 22.dp)
+                        }
+                    },
+                    onClick = { menu = false; if (s.uuid != active?.uuid) c.switchSpace(s.uuid) },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("New space") },
+                leadingIcon = { Icon(AddIcon, null, Modifier.size(22.dp)) },
+                onClick = {
+                    menu = false
+                    showDialog {
+                        dev.nezha.zen.sidebar.TextInputDialog("New space", "", showDialog) { name ->
+                            val id = java.util.UUID.randomUUID().toString()
+                            c.sidebar.update { it.newSpace(name, id) }
+                            c.switchSpace(id)
+                        }
+                    }
+                },
+            )
+        }
+    }
+    dialog?.invoke()
 }
 
 @Composable

@@ -77,7 +77,7 @@ import dev.nezha.zen.ui.zenIconName
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.lib.state.ext.observeAsComposableState
 
-private typealias ShowDialog = (@Composable () -> Unit) -> Unit
+internal typealias ShowDialog = (@Composable () -> Unit) -> Unit
 
 /**
  * Phone sidebar: space header, then per space (swipe to switch) essentials, pinned items & folders,
@@ -450,7 +450,7 @@ private fun TabMenu(c: Components, id: String, expanded: Boolean, onDismiss: () 
 }
 
 @Composable
-private fun TextInputDialog(title: String, initial: String, showDialog: ShowDialog, onConfirm: (String) -> Unit) {
+internal fun TextInputDialog(title: String, initial: String, showDialog: ShowDialog, onConfirm: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     val dismiss = { showDialog {} }
     val confirm = { if (text.isNotBlank()) { onConfirm(text.trim()); dismiss() } }
