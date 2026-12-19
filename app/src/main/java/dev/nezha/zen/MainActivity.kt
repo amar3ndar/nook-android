@@ -1,6 +1,9 @@
 package dev.nezha.zen
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import dev.nezha.zen.sidebar.newTab
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.BackHandler
@@ -65,6 +68,7 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(sessionFeature)
         // Captures the selected page after each load; ThumbnailsMiddleware saves it for the tab switcher.
         lifecycle.addObserver(BrowserThumbnails(this, engineView, components.store))
+        if (savedInstanceState == null) openLink(intent)
 
         onBackPressedDispatcher.addCallback(this) {
             if (!sessionFeature.onBackPressed()) {
@@ -132,6 +136,20 @@ class MainActivity : ComponentActivity() {
                     ) { browser(Modifier) }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    /** Opens a link sent by another app in a new tab of the active space. */
+    private fun openLink(intent: Intent) {
+        val url = intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
+        lifecycleScope.launch {
+            (application as ZenApplication).restored.join()
+            components.newTab(url)
         }
     }
 

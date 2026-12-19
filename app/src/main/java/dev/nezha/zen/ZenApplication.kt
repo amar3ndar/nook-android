@@ -2,6 +2,7 @@ package dev.nezha.zen
 
 import android.app.Application
 import dev.nezha.zen.addons.initAddons
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.state.createTab
@@ -14,6 +15,9 @@ import mozilla.components.support.ktx.android.content.isMainProcess
 class ZenApplication : Application() {
     lateinit var components: Components
         private set
+    /** Session restore; links from other apps wait for it so restore can't override their tab. */
+    lateinit var restored: Job
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -23,7 +27,7 @@ class ZenApplication : Application() {
         components.icons.install(components.engine, components.store)
         components.initAddons(this)
 
-        components.appScope.launch {
+        restored = components.appScope.launch {
             components.tabsUseCases.restore(components.sessionStorage)
             reconcileSidebar()
             components.fixContainers()

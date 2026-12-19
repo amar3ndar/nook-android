@@ -8,7 +8,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.delay
+import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
+import android.os.Build
+import android.provider.Settings
 import android.content.Intent
 import android.graphics.Bitmap
 import android.speech.RecognizerIntent
@@ -388,6 +391,7 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
     val tab by c.store.observeAsComposableState { it.selectedTab }
     var open by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<String?>(null) }
+    val defaultPrompt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     Box {
         Chip(Modifier.clickable { open = true }, CircleShape) {
             Text("•••", fontWeight = FontWeight.Black, fontSize = 13.sp)
@@ -415,6 +419,7 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
                 enabled = content != null,
             )
             HorizontalDivider()
+            if (!isDefaultBrowser(ctx)) item("Set as default browser", true) { defaultPrompt.launch(defaultBrowserIntent(ctx)) }
             item("Extensions…", true) { dialog = "extensions" }
             item("Customize button…", true, onCustomize)
         }
@@ -484,4 +489,16 @@ private fun FindBar(c: Components, onClose: () -> Unit) {
         TextButton({ session?.findNext(true) }) { Text("▼") }
         TextButton(close) { Text("✕") }
     }
+}
+
+private fun isDefaultBrowser(ctx: android.content.Context): Boolean =
+    if (Build.VERSION.SDK_INT >= 29) ctx.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_BROWSER)
+    else ctx.packageManager.resolveActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("http://")), 0)
+        ?.activityInfo?.packageName == ctx.packageName
+
+/** System "default browser" prompt on Android 10+, the default-apps settings page before that. */
+private fun defaultBrowserIntent(ctx: android.content.Context): Intent {
+    val rm = if (Build.VERSION.SDK_INT >= 29) ctx.getSystemService(RoleManager::class.java) else null
+    return if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_BROWSER)) rm.createRequestRoleIntent(RoleManager.ROLE_BROWSER)
+    else Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
 }
