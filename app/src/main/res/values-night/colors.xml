@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Overrides AC's tab counter tint, which is dark-only. -->
-    <color name="mozac_ui_tabcounter_default_tint">#FFFFFFFF</color>
-</resources>
