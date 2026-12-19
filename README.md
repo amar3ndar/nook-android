@@ -1,0 +1,104 @@
+# Zen for Android
+
+An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)'s way of organising tabs to your phone: **spaces**, **folders**, **pinned tabs** and **essentials**. It runs on Mozilla's GeckoView engine, the same engine as Firefox for Android, so extensions like uBlock Origin work.
+
+> This is a personal, community project. It is not made by or affiliated with the Zen Browser team or Mozilla.
+
+## Features
+
+- **Spaces.** Keep separate sets of tabs for work, personal and anything else. Each space has its own name, icon (Zen icons or any emoji) and gradient colour theme.
+- **Pinned tabs and folders.** Pin the sites you use all the time, and group them into folders. Closing a pinned tab unloads it and resets it to its pinned page instead of deleting it.
+- **Essentials.** Up to 6 always-there sites shown as tiles at the top of every space.
+- **Per-space cookie isolation (optional).** Turn a space into a container so its logins and cookies stay separate from other spaces.
+- **Floating bottom bar.** Home (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, one pinned extension, and a menu.
+- **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
+- **Import from desktop Zen.** Bring your spaces, folders, pinned tabs and essentials over from Zen on your computer.
+- **Tidy by default.** Regular (unpinned) tabs that you haven't used for 3 days close automatically. Recently closed tabs can be reopened.
+- **Tablet layout.** On screens 600dp wide or more, spaces and tabs show in a side panel instead of a drawer.
+
+## Requirements
+
+- Android 8.0 or newer
+- A 64-bit ARM phone or tablet (arm64-v8a), which covers nearly every phone from the last several years
+
+## Install
+
+1. Download the latest `.apk` from the [Releases](https://github.com/amar3ndar/Zen-for-android/releases) page.
+2. Open it on your phone. If Android asks, allow your browser or file manager to install unknown apps.
+3. Open **Zen**. uBlock Origin installs itself in the background on the first launch (you need to be online).
+
+## Using it
+
+### The bottom bar
+
+| Button | What it does |
+| --- | --- |
+| Home | Opens the drawer with your spaces, essentials, folders and tabs |
+| Engine chip (left of the search box) | Choose the search engine: DuckDuckGo, Google, Bing, Startpage or Brave |
+| Search box | Type an address or a search. Tap it to see and edit the full URL |
+| Mic | Search by voice (needs a voice input app, such as Google, installed) |
+| Tab counter | Tab switcher for the current space's regular tabs |
+| Extension button | Opens your pinned extension's popup (uBlock Origin by default) |
+| ⋯ | Back, forward, reload, Share, Find in page, Desktop site, Extensions, and which extension to pin |
+
+### Spaces
+
+Open the drawer and tap **⋯** next to the space name for:
+
+- **New space**, **Rename space**, **Delete space**
+- **Change icon** (Zen icons or emoji) and **Change theme** (gradient presets)
+- **Isolate cookies (container)**: gives the space its own cookies and logins
+- **New folder**, **Reorder**, **Recently closed…**, **Extensions…**
+- **Import from desktop Zen…**
+
+When you have more than one space, switch between them with the strip of icons at the bottom of the drawer.
+
+### Tabs, pins and folders
+
+Long-press a tab in the drawer for its menu:
+
+- **Pin** / **Unpin**
+- **Add to Essentials** / **Remove from Essentials**
+- **Move to folder…** and **Move to space…**
+- **Reset to pinned page**, **Unload**, **Close**
+
+Long-press a folder to rename it, change its icon, or delete it (its pins are kept). To reorder items, choose **Reorder** from the space menu and drag the ≡ handles. Items can be reordered within their own section.
+
+### Importing from desktop Zen
+
+Your desktop spaces, folders, pinned tabs and essentials can be copied to your phone once:
+
+1. On your computer, open Zen and go to `about:profiles`. Click **Open Folder** next to the profile you use.
+2. Copy the file **`zen-sessions.jsonlz4`** from that folder to your phone (USB, cloud drive, messaging app to yourself, etc.).
+3. In Zen for Android, open the drawer → **⋯** → **Import from desktop Zen…** and pick the file.
+
+What comes over: spaces (with names, icons, colours and containers), folders, pinned tabs, essentials and tabs inside folders. Regular tabs, split views and non-web pages (like `about:` pages) are skipped. Imported tabs load when you first open them. Importing the same file again won't create duplicates.
+
+## Known limitations
+
+- No private browsing tabs yet.
+- No sync with desktop Zen. The import is a one-time copy.
+- Only one level of folders (no folders inside folders).
+- Voice search shows "No voice input on this device" if no voice input app is available.
+- arm64 devices only.
+
+## Building from source
+
+You need JDK 25 and the Android SDK (Android Studio works fine).
+
+```sh
+git clone https://github.com/amar3ndar/Zen-for-android.git
+cd Zen-for-android
+./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
+./gradlew testDebugUnitTest    # unit tests
+```
+
+Design notes and implementation status are in [`docs/spec.md`](docs/spec.md).
+
+## Credits
+
+- [Zen Browser](https://github.com/zen-browser/desktop), whose spaces, folders and essentials this app is modelled on
+- [GeckoView](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/) and [Mozilla Android Components](https://github.com/mozilla-mobile/firefox-android)
+- Space and folder icons from [Ionicons](https://ionic.io/ionicons) (MIT), the same set desktop Zen uses
+- [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill
+- [Reorderable](https://github.com/Calvin-LL/Reorderable) for drag-to-reorder lists
