@@ -1,0 +1,59 @@
+[versions]
+agp = "9.5.3"
+coreKtx = "1.10.1"
+junit = "4.13.2"
+junitVersion = "1.1.5"
+espressoCore = "3.5.1"
+lifecycleRuntimeKtx = "2.6.1"
+activityCompose = "1.8.0"
+kotlin = "2.4.21"
+composeBom = "2026.02.01"
+serialization = "1.11.0" # same as AC pulls in
+reorderable = "3.1.0"
+mozac = "162.0.1" # must match GeckoView 162.0.20261214154921 (pulled transitively)
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+
+mozac-browser-engine-gecko = { group = "org.mozilla.components", name = "browser-engine-gecko", version.ref = "mozac" }
+mozac-browser-state = { group = "org.mozilla.components", name = "browser-state", version.ref = "mozac" }
+mozac-browser-session-storage = { group = "org.mozilla.components", name = "browser-session-storage", version.ref = "mozac" }
+mozac-browser-toolbar = { group = "org.mozilla.components", name = "browser-toolbar", version.ref = "mozac" }
+mozac-feature-session = { group = "org.mozilla.components", name = "feature-session", version.ref = "mozac" }
+mozac-feature-tabs = { group = "org.mozilla.components", name = "feature-tabs", version.ref = "mozac" }
+mozac-feature-toolbar = { group = "org.mozilla.components", name = "feature-toolbar", version.ref = "mozac" }
+mozac-support-base = { group = "org.mozilla.components", name = "support-base", version.ref = "mozac" }
+mozac-support-utils = { group = "org.mozilla.components", name = "support-utils", version.ref = "mozac" }
+mozac-concept-base = { group = "org.mozilla.components", name = "concept-base", version.ref = "mozac" }
+mozac-support-webextensions = { group = "org.mozilla.components", name = "support-webextensions", version.ref = "mozac" }
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
+mozac-browser-thumbnails = { group = "org.mozilla.components", name = "browser-thumbnails", version.ref = "mozac" }
+mozac-feature-recentlyclosed = { group = "org.mozilla.components", name = "feature-recentlyclosed", version.ref = "mozac" }
+mozac-concept-fetch = { group = "org.mozilla.components", name = "concept-fetch", version.ref = "mozac" }
+mozac-browser-icons = { group = "org.mozilla.components", name = "browser-icons", version.ref = "mozac" }
+mozac-concept-toolbar = { group = "org.mozilla.components", name = "concept-toolbar", version.ref = "mozac" }
+mozac-lib-state = { group = "org.mozilla.components", name = "lib-state", version.ref = "mozac" }
+mozac-support-ktx = { group = "org.mozilla.components", name = "support-ktx", version.ref = "mozac" }
+mozac-concept-engine = { group = "org.mozilla.components", name = "concept-engine", version.ref = "mozac" }
+mozac-browser-storage-sync = { group = "org.mozilla.components", name = "browser-storage-sync", version.ref = "mozac" }
+
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+
+[plugins]
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+
