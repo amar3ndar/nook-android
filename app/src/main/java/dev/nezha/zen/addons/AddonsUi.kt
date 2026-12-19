@@ -147,8 +147,10 @@ fun ExtensionsDialog(onDismiss: () -> Unit, onTabOpened: () -> Unit) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ext?.getMetadata()?.optionsPageUrl?.let { url -> TextButton(onClick = { open(url) }) { Text("Settings") } }
                                 if (st.browserAction != null) {
-                                    val pinned = c.pinnedExtension == st.id
-                                    TextButton(onClick = { c.pinnedExtension = if (pinned) null else st.id }) { Text(if (pinned) "Unpin from bar" else "Pin to bar") }
+                                    val pinned = c.secondaryButton == "ext:${st.id}"
+                                    TextButton(onClick = {
+                                        c.secondaryButton = if (pinned) dev.nezha.zen.Components.SECONDARY_NEW_TAB else "ext:${st.id}"
+                                    }) { Text(if (pinned) "Unpin from bar" else "Pin to bar") }
                                 }
                                 if (ext != null) TextButton(onClick = { c.engine.uninstallWebExtension(ext, onSuccess = {}, onError = { _, _ -> }) }) { Text("Remove") }
                             }

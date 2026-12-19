@@ -17,7 +17,7 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 - **Pinned tabs and folders.** Pin the sites you use all the time, and group them into folders. Closing a pinned tab unloads it and resets it to its pinned page instead of deleting it.
 - **Essentials.** Up to 6 always-there sites shown as tiles at the top of every space.
 - **Per-space cookie isolation (optional).** Turn a space into a container so its logins and cookies stay separate from other spaces.
-- **Floating bottom bar.** Home (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, one pinned extension, and a menu.
+- **Floating bottom bar.** Home (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, a button you choose (New tab by default, or an extension), and a menu.
 - **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
 - **Import from desktop Zen.** Bring your spaces, folders, pinned tabs and essentials over from Zen on your computer.
 - **Tidy by default.** Regular (unpinned) tabs that you haven't used for 3 days close automatically. Recently closed tabs can be reopened.
@@ -45,8 +45,8 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 | Search box | Type an address or a search. Tap it to see and edit the full URL |
 | Mic | Search by voice (needs a voice input app, such as Google, installed) |
 | Tab counter | Tab switcher for the current space's regular tabs |
-| Extension button | Opens your pinned extension's popup (uBlock Origin by default) |
-| ⋯ | Back, forward, reload, Share, Find in page, Desktop site, Extensions, and which extension to pin |
+| Secondary button | New tab by default. Long-press it (or ⋯ → Customize button…) to make it Reload, Share, Find in page, or any extension's button, such as uBlock Origin |
+| ⋯ | Back, forward, reload, Share, Find in page, Desktop site, Extensions, and Customize button |
 
 ### Spaces
 

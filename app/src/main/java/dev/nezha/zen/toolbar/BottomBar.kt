@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.nezha.zen.sidebar.newTab
 import dev.nezha.zen.Components
 import dev.nezha.zen.addons.ExtensionsDialog
 import dev.nezha.zen.components
@@ -113,8 +115,10 @@ fun BottomBar(tabCount: Int, onHome: () -> Unit, onTabs: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Text(if (tabCount > 99) ":D" else "$tabCount", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         }
-        PinnedExtension(c)
-        MoreMenu(c, onFind = { finding = true })
+        var customizing by remember { mutableStateOf(false) }
+        SecondaryButton(c, onFind = { finding = true }, onCustomize = { customizing = true })
+        if (customizing) SecondaryButtonDialog(c) { customizing = false }
+        MoreMenu(c, onFind = { finding = true }, onCustomize = { customizing = true })
     }
 }
 
@@ -250,30 +254,80 @@ private fun EngineBadge(e: SearchEngine, size: Dp) {
     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(e.icon), e.label, Modifier.size(size))
 }
 
-/** The one pinned extension's browser action (per-tab override applied), with its badge. */
-@Composable
-private fun PinnedExtension(c: Components) {
-    val id = c.pinnedExtension ?: return
-    val global by c.store.observeAsComposableState { it.extensions[id]?.takeIf { e -> e.enabled }?.browserAction }
-    val override by c.store.observeAsComposableState { it.selectedTab?.extensionState?.get(id)?.browserAction }
-    val action = global?.let { g -> override?.let { g.copyWithOverride(it) } ?: g } ?: return
-    val px = with(LocalDensity.current) { 28.dp.roundToPx() }
-    val icon by produceState<Bitmap?>(null, action.loadIcon) { value = runCatching { action.loadIcon?.invoke(px) }.getOrNull() }
+private val AddIcon = pathIcon("M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z", 24f)
+private val ReloadIcon = pathIcon(
+    "M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08" +
+        "c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z", 24f,
+)
+private val ShareIcon = pathIcon(
+    "M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11" +
+        "c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81" +
+        "C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65" +
+        " 0,1.61 1.31,2.92 2.92,2.92 1.61,0 2.92,-1.31 2.92,-2.92s-1.31,-2.92 -2.92,-2.92z", 24f,
+)
+private val FindIcon = pathIcon(
+    "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16" +
+        "c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5" +
+        " 14,7.01 14,9.5 11.99,14 9.5,14z", 24f,
+)
 
-    Chip(Modifier.clickable { action.onClick() }, CircleShape) {
-        icon?.let { Image(it.asImageBitmap(), action.title, Modifier.size(24.dp)) } ?: Text("⧉")
-        action.badgeText?.takeIf { it.isNotEmpty() }?.let { badge ->
-            Text(
-                badge, color = action.badgeTextColor?.let(::Color) ?: Color.White, fontSize = 9.sp, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).clip(RoundedCornerShape(6.dp))
-                    .background(action.badgeBackgroundColor?.let(::Color) ?: Color(0xFF444444)).padding(horizontal = 3.dp),
-            )
+/** Built-in choices for the secondary button; extensions are added as "ext:<id>". */
+private val BUILT_IN_ACTIONS = listOf(
+    Components.SECONDARY_NEW_TAB to "New tab", "reload" to "Reload", "share" to "Share", "find" to "Find in page",
+)
+
+private fun shareTab(ctx: android.content.Context, content: mozilla.components.browser.state.state.ContentState) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, content.title).putExtra(Intent.EXTRA_TEXT, content.url)
+    ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** The user-chosen 4th button (default New tab). Long-press to change it. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SecondaryButton(c: Components, onFind: () -> Unit, onCustomize: () -> Unit) {
+    val ctx = LocalContext.current
+    val choice = c.secondaryButton
+    val extId = choice.removePrefix("ext:").takeIf { choice.startsWith("ext:") }
+    // Chosen extension's browser action (per-tab override applied); falls back to New tab if it's gone or disabled.
+    val global by c.store.observeAsComposableState { s -> extId?.let { s.extensions[it] }?.takeIf { e -> e.enabled }?.browserAction }
+    val override by c.store.observeAsComposableState { s -> extId?.let { s.selectedTab?.extensionState?.get(it) }?.browserAction }
+    val action = global?.let { g -> override?.let { g.copyWithOverride(it) } ?: g }
+    val content = c.store.observeAsComposableState { it.selectedTab?.content }.value
+
+    val click: () -> Unit = when {
+        action != null -> { { action.onClick() } }
+        choice == "reload" -> { { c.sessionUseCases.reload() } }
+        choice == "share" -> { { content?.let { shareTab(ctx, it) } } }
+        choice == "find" -> onFind
+        else -> { { c.newTab(); c.searchFocusRequests++ } }
+    }
+    Chip(Modifier.combinedClickable(onClick = click, onLongClick = onCustomize), CircleShape) {
+        if (action != null) {
+            val px = with(LocalDensity.current) { 28.dp.roundToPx() }
+            val icon by produceState<Bitmap?>(null, action.loadIcon) { value = runCatching { action.loadIcon?.invoke(px) }.getOrNull() }
+            icon?.let { Image(it.asImageBitmap(), action.title, Modifier.size(24.dp)) } ?: Text("⧉")
+            action.badgeText?.takeIf { it.isNotEmpty() }?.let { badge ->
+                Text(
+                    badge, color = action.badgeTextColor?.let(::Color) ?: Color.White, fontSize = 9.sp, maxLines = 1,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).clip(RoundedCornerShape(6.dp))
+                        .background(action.badgeBackgroundColor?.let(::Color) ?: Color(0xFF444444)).padding(horizontal = 3.dp),
+                )
+            }
+        } else {
+            val (icon, label) = when (choice) {
+                "reload" -> ReloadIcon to "Reload"
+                "share" -> ShareIcon to "Share"
+                "find" -> FindIcon to "Find in page"
+                else -> AddIcon to "New tab"
+            }
+            Icon(icon, label, Modifier.size(22.dp))
         }
     }
 }
 
 @Composable
-private fun MoreMenu(c: Components, onFind: () -> Unit) {
+private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit) {
     val ctx = LocalContext.current
     val tab by c.store.observeAsComposableState { it.selectedTab }
     var open by remember { mutableStateOf(false) }
@@ -296,11 +350,7 @@ private fun MoreMenu(c: Components, onFind: () -> Unit) {
                 }) { Text(if (content?.loading == true) "✕" else "⟳") }
             }
             HorizontalDivider()
-            item("Share", content != null) {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, content!!.title).putExtra(Intent.EXTRA_TEXT, content.url)
-                ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+            item("Share", content != null) { shareTab(ctx, content!!) }
             item("Find in page", tab?.engineState?.engineSession != null, onFind)
             DropdownMenuItem(
                 { Text("Desktop site") },
@@ -310,27 +360,26 @@ private fun MoreMenu(c: Components, onFind: () -> Unit) {
             )
             HorizontalDivider()
             item("Extensions…", true) { dialog = "extensions" }
-            item("Pin extension to bar…", true) { dialog = "pin" }
+            item("Customize button…", true, onCustomize)
         }
     }
     when (dialog) {
         "extensions" -> ExtensionsDialog(onDismiss = { dialog = null }, onTabOpened = {})
-        "pin" -> PinExtensionDialog(c) { dialog = null }
     }
 }
 
 @Composable
-private fun PinExtensionDialog(c: Components, onDismiss: () -> Unit) {
+private fun SecondaryButtonDialog(c: Components, onDismiss: () -> Unit) {
     val exts by c.store.observeAsComposableState { s -> s.extensions.values.filter { it.browserAction != null }.sortedBy { it.name ?: it.id } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pin to bar") },
+        title = { Text("Button next to tabs") },
         text = {
             Column {
-                (listOf<Pair<String?, String>>(null to "None") + exts.map { it.id to (it.name ?: it.id) }).forEach { (id, name) ->
+                (BUILT_IN_ACTIONS + exts.map { "ext:${it.id}" to (it.name ?: it.id) }).forEach { (id, name) ->
                     Text(
-                        (if (id == c.pinnedExtension) "● " else "○ ") + name,
-                        Modifier.fillMaxWidth().clickable { c.pinnedExtension = id; onDismiss() }.padding(vertical = 12.dp),
+                        (if (id == c.secondaryButton) "● " else "○ ") + name,
+                        Modifier.fillMaxWidth().clickable { c.secondaryButton = id; onDismiss() }.padding(vertical = 12.dp),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

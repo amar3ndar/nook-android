@@ -2,7 +2,6 @@ package dev.nezha.zen
 
 import android.content.Context
 import dev.nezha.zen.sidebar.SidebarStore
-import dev.nezha.zen.addons.UBLOCK_ID
 import dev.nezha.zen.toolbar.SearchEngine
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,12 +81,15 @@ class Components(private val context: Context) {
     /** Bumped by UI "new tab" actions; the search pill focuses itself on each change. */
     var searchFocusRequests by mutableStateOf(0)
 
-    private var pinnedState by mutableStateOf(prefs.getString("pinned_extension", UBLOCK_ID))
+    private var secondaryState by mutableStateOf(prefs.getString("secondary_button", null) ?: SECONDARY_NEW_TAB)
 
-    /** Extension whose browser action sits in the bottom bar (one for now); null = none. Persisted. */
-    var pinnedExtension: String?
-        get() = pinnedState
-        set(v) { pinnedState = v; prefs.edit().putString("pinned_extension", v).apply() }
+    /**
+     * What the bar's 4th button does: "new_tab", "reload", "share", "find", or "ext:<extension id>"
+     * for that extension's toolbar button. Persisted.
+     */
+    var secondaryButton: String
+        get() = secondaryState
+        set(v) { secondaryState = v; prefs.edit().putString("secondary_button", v).apply() }
 
     val store by lazy {
         BrowserStore(
@@ -125,6 +127,7 @@ class Components(private val context: Context) {
 
     companion object {
         /** New tabs start blank; the UI focuses the search pill instead of loading a home page. */
+        const val SECONDARY_NEW_TAB = "new_tab"
         const val HOME_URL = "about:blank"
     }
 }
