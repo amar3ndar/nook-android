@@ -22,6 +22,10 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    packaging {
+        // Compress libxul & co. inside the APK: ~220 MB -> ~105 MB download; Android unpacks them at install.
+        jniLibs.useLegacyPackaging = true
+    }
     buildTypes {
         release {
             optimization {
@@ -52,10 +56,8 @@ dependencies {
     implementation(libs.mozac.browser.engine.gecko)
     implementation(libs.mozac.browser.state)
     implementation(libs.mozac.browser.session.storage)
-    implementation(libs.mozac.browser.toolbar)
     implementation(libs.mozac.feature.session)
     implementation(libs.mozac.feature.tabs)
-    implementation(libs.mozac.feature.toolbar)
     implementation(libs.mozac.support.base)
     implementation(libs.mozac.support.utils)
     implementation(libs.mozac.concept.base)
@@ -65,7 +67,6 @@ dependencies {
     implementation(libs.mozac.feature.recentlyclosed)
     implementation(libs.mozac.concept.fetch)
     implementation(libs.mozac.browser.icons)
-    implementation(libs.mozac.concept.toolbar)
     implementation(libs.mozac.lib.state)
     implementation(libs.mozac.support.ktx)
     implementation(libs.mozac.concept.engine)

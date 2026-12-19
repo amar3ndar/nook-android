@@ -15,3 +15,6 @@
 local.properties
 .kotlin
 /utils
+/app/release
+*.jks
+*.keystore
