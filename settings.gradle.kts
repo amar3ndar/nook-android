@@ -23,5 +23,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Zen Browser"
+rootProject.name = "Nook"
 include(":app")

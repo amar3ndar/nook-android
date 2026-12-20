@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "dev.nezha.zen"
+    namespace = "dev.nezha.nook"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "dev.nezha.zen"
+        applicationId = "dev.nezha.nook"
         minSdk = 26
         targetSdk = 37
         versionCode = 4

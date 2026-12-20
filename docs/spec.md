@@ -1,4 +1,4 @@
-# Zen for Android — MVP Spec
+# Nook (formerly Zen for Android) — MVP Spec
 
 Personal-use Android browser that brings Zen desktop's spaces / folders / essentials UX to mobile.
 Not a port: Zen desktop's XUL/JS chrome cannot run on Android. Rebuilt on GeckoView + Mozilla Android Components (AC) with a Compose UI.
@@ -14,7 +14,7 @@ Not a port: Zen desktop's XUL/JS chrome cannot run on Android. Rebuilt on GeckoV
 | minSdk | 26 (required by GeckoView 162) |
 | compileSdk | 37.2 (required by GeckoView 162) |
 | Kotlin | 2.4.21 (GeckoView 162 pulls kotlin-stdlib 2.4.x) |
-| App id / package | `dev.nezha.zen` |
+| App id / package | `dev.nezha.nook` |
 | Modules | Single `:app` module, no DI framework; `Components` object (AC sample-browser style) |
 
 ## 2. MVP scope

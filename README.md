@@ -1,6 +1,6 @@
-# Zen for Android
+# Nook
 
-An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)'s way of organising tabs to your phone: **spaces**, **folders**, **pinned tabs** and **essentials**. It runs on Mozilla's GeckoView engine, the same engine as Firefox for Android, so extensions like uBlock Origin work.
+Nook is an unofficial Android browser that brings [Zen Browser](https://zen-browser.app)'s way of organising tabs to your phone: **spaces**, **folders**, **pinned tabs** and **essentials**. It runs on Mozilla's GeckoView engine, the same engine as Firefox for Android, so extensions like uBlock Origin work.
 
 > This is a personal, community project. It is not made by or affiliated with the Zen Browser team or Mozilla.
 
@@ -25,7 +25,7 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 - **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
 - **Downloads.** Asks before saving, shows progress in a notification, and saves to your Downloads folder. Tap the notification to open the file.
 - **Long-press menu.** Long-press a link or image to open it in a new or background tab, copy it, share it, download it, or search by image.
-- **Default browser.** Links from other apps open in Zen; set it as your default from the ⋯ menu.
+- **Default browser.** Links from other apps open in Nook; set it as your default from the ⋯ menu.
 - **Import from desktop Zen.** Bring your spaces, folders, pinned tabs and essentials over from Zen on your computer.
 - **Tidy by default.** Regular (unpinned) tabs that you haven't used for 3 days close automatically. Recently closed tabs can be reopened.
 - **Tablet layout.** On screens 600dp wide or more, spaces and tabs show in a side panel instead of a drawer.
@@ -39,7 +39,7 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 
 1. Download **[zen-browser-v1.3.apk](https://github.com/amar3ndar/Zen-for-android/releases/download/v1.3/zen-browser-v1.3.apk)** (arm64, Android 8.0+), or see the [v1.3 release](https://github.com/amar3ndar/Zen-for-android/releases/tag/v1.3). If you have v1.0 or v1.1 installed, uninstall it first: newer versions are signed with a new key.
 2. Open it on your phone. If Android asks, allow your browser or file manager to install unknown apps.
-3. Open **Zen**. uBlock Origin installs itself in the background on the first launch (you need to be online).
+3. Open **Nook**. uBlock Origin installs itself in the background on the first launch (you need to be online).
 
 ## Using it
 
@@ -84,7 +84,7 @@ Your desktop spaces, folders, pinned tabs and essentials can be copied to your p
 
 1. On your computer, open Zen and go to `about:profiles`. Click **Open Folder** next to the profile you use.
 2. Copy the file **`zen-sessions.jsonlz4`** from that folder to your phone (USB, cloud drive, messaging app to yourself, etc.).
-3. In Zen for Android, open the drawer → **⋯** → **Import from desktop Zen…** and pick the file.
+3. In Nook, open the drawer → **⋯** → **Import from desktop Zen…** and pick the file.
 
 What comes over: spaces (with names, icons, colours and containers), folders, pinned tabs, essentials and tabs inside folders. Regular tabs, split views and non-web pages (like `about:` pages) are skipped. Imported tabs load when you first open them. Importing the same file again won't create duplicates.
 
