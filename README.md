@@ -37,7 +37,7 @@ Nook is an unofficial Android browser that brings [Zen Browser](https://zen-brow
 
 ## Install
 
-1. Download **[zen-browser-v1.3.apk](https://github.com/amar3ndar/Zen-for-android/releases/download/v1.3/zen-browser-v1.3.apk)** (arm64, Android 8.0+), or see the [v1.3 release](https://github.com/amar3ndar/Zen-for-android/releases/tag/v1.3). If you have v1.0 or v1.1 installed, uninstall it first: newer versions are signed with a new key.
+1. Download **[nook-v1.4.apk](https://github.com/amar3ndar/nook-android/releases/download/v1.4/nook-v1.4.apk)** (arm64, Android 8.0+), or see the [v1.4 release](https://github.com/amar3ndar/Zen-for-android/releases/tag/v1.3). Nook was called "Zen for Android" up to v1.3; v1.4 installs as a separate app, so use the desktop import to bring your spaces over, then uninstall the old one.
 2. Open it on your phone. If Android asks, allow your browser or file manager to install unknown apps.
 3. Open **Nook**. uBlock Origin installs itself in the background on the first launch (you need to be online).
 
@@ -101,8 +101,8 @@ What comes over: spaces (with names, icons, colours and containers), folders, pi
 You need JDK 25 and the Android SDK (Android Studio works fine).
 
 ```sh
-git clone https://github.com/amar3ndar/Zen-for-android.git
-cd Zen-for-android
+git clone https://github.com/amar3ndar/nook-android.git
+cd nook-android
 ./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest    # unit tests
 ```
