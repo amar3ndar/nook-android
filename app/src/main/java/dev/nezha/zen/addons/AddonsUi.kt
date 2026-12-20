@@ -83,7 +83,7 @@ private fun permissionText(items: List<String>) =
     if (items.isEmpty()) "It doesn't request extra permissions." else "It can:\n" + items.joinToString("\n") { "• $it" }
 
 @Composable
-private fun Prompt(title: String, body: String, confirm: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+internal fun Prompt(title: String, body: String, confirm: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(title) },

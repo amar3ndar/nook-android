@@ -47,6 +47,7 @@ import dev.nezha.zen.toolbar.spaceTabIds
 import mozilla.components.browser.thumbnails.BrowserThumbnails
 import mozilla.components.lib.state.ext.observeAsComposableState
 import dev.nezha.zen.addons.AddonPrompts
+import dev.nezha.zen.downloads.DownloadPrompt
 import dev.nezha.zen.addons.ExtensionPopup
 import dev.nezha.zen.sidebar.closeInactiveTabs
 import dev.nezha.zen.ui.theme.ZenBrowserTheme
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 AddonPrompts()
+                DownloadPrompt()
                 ExtensionPopup()
                 if (switcher) TabSwitcher { switcher = false }
                 if (wide) {

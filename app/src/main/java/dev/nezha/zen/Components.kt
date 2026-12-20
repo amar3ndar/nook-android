@@ -1,6 +1,7 @@
 package dev.nezha.zen
 
 import android.content.Context
+import dev.nezha.zen.downloads.downloadsMiddleware
 import dev.nezha.zen.sidebar.SidebarStore
 import dev.nezha.zen.toolbar.SearchEngine
 import androidx.compose.runtime.getValue
@@ -100,12 +101,14 @@ class Components(private val context: Context) {
                 RecentlyClosedMiddleware(lazy { recentlyClosed }, 20, appScope),
                 sidebar.middleware(),
                 ThumbnailsMiddleware(thumbnails), // tab-switcher previews, saved to disk per tab id
+                downloadsMiddleware(),
             ),
         )
     }
 
     /** Fills tab.content.icon (favicons) for the drawer. Installed at startup in ZenApplication. */
-    val icons by lazy { BrowserIcons(context, GeckoViewFetchClient(context)) }
+    val fetchClient by lazy { GeckoViewFetchClient(context) }
+    val icons by lazy { BrowserIcons(context, fetchClient) }
 
     /** Wipes cookies/storage of a space's container (space deleted or isolation turned off). */
     fun clearContainerData(contextId: String) =

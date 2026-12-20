@@ -420,6 +420,9 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
             )
             HorizontalDivider()
             if (!isDefaultBrowser(ctx)) item("Set as default browser", true) { defaultPrompt.launch(defaultBrowserIntent(ctx)) }
+            item("Downloads", true) {
+                ctx.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
             item("Extensions…", true) { dialog = "extensions" }
             item("Customize button…", true, onCustomize)
         }
