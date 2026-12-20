@@ -34,7 +34,7 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 
 ## Install
 
-1. Download the latest `.apk` from the [Releases](https://github.com/amar3ndar/Zen-for-android/releases) page.
+1. Download **[zen-browser-v1.2.apk](https://github.com/amar3ndar/Zen-for-android/releases/download/v1.2/zen-browser-v1.2.apk)** (arm64, Android 8.0+), or see the [v1.2 release](https://github.com/amar3ndar/Zen-for-android/releases/tag/v1.2). If you have an older version installed, uninstall it first: v1.2 is signed with a new key.
 2. Open it on your phone. If Android asks, allow your browser or file manager to install unknown apps.
 3. Open **Zen**. uBlock Origin installs itself in the background on the first launch (you need to be online).
 
