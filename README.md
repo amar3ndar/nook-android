@@ -23,6 +23,9 @@ An unofficial Android browser that brings [Zen Browser](https://zen-browser.app)
 - **Per-space cookie isolation (optional).** Turn a space into a container so its logins and cookies stay separate from other spaces.
 - **Floating bottom bar.** A space button (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, a button you choose (New tab by default, or an extension), and a menu.
 - **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
+- **Downloads.** Asks before saving, shows progress in a notification, and saves to your Downloads folder. Tap the notification to open the file.
+- **Long-press menu.** Long-press a link or image to open it in a new or background tab, copy it, share it, download it, or search by image.
+- **Default browser.** Links from other apps open in Zen; set it as your default from the ⋯ menu.
 - **Import from desktop Zen.** Bring your spaces, folders, pinned tabs and essentials over from Zen on your computer.
 - **Tidy by default.** Regular (unpinned) tabs that you haven't used for 3 days close automatically. Recently closed tabs can be reopened.
 - **Tablet layout.** On screens 600dp wide or more, spaces and tabs show in a side panel instead of a drawer.

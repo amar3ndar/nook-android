@@ -35,9 +35,9 @@ private fun Components.selectInActiveSpace(excluding: String?) {
 }
 
 /** Opens a tab in the active space, inside that space's container (if isolated). */
-fun Components.newTab(url: String = Components.HOME_URL) {
+fun Components.newTab(url: String = Components.HOME_URL, select: Boolean = true) {
     val s = sidebar.state.value
-    tabsUseCases.addTab(url, selectTab = true, contextId = s.spaces.find { it.uuid == s.activeSpaceId }?.contextId)
+    tabsUseCases.addTab(url, selectTab = select, contextId = s.spaces.find { it.uuid == s.activeSpaceId }?.contextId)
 }
 
 /**

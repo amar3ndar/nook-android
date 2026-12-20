@@ -75,6 +75,12 @@ fun DownloadPrompt() {
     })
 }
 
+/** Download started on purpose (long-press menu): no confirmation, straight to the notification. */
+fun dev.nezha.zen.Components.download(ctx: Context, url: String, referrer: String?, private: Boolean) {
+    val d = DownloadState(url = url, referrerUrl = referrer, private = private)
+    appScope.launch { save(ctx.applicationContext, fetchClient, d) }
+}
+
 private const val CHANNEL = "downloads"
 
 private suspend fun save(ctx: Context, client: Client, d: DownloadState) {

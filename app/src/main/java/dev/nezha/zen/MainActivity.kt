@@ -47,6 +47,13 @@ import dev.nezha.zen.toolbar.spaceTabIds
 import mozilla.components.browser.thumbnails.BrowserThumbnails
 import mozilla.components.lib.state.ext.observeAsComposableState
 import dev.nezha.zen.addons.AddonPrompts
+import dev.nezha.zen.contextmenu.PageContextMenu
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.round
 import dev.nezha.zen.downloads.DownloadPrompt
 import dev.nezha.zen.addons.ExtensionPopup
 import dev.nezha.zen.sidebar.closeInactiveTabs
@@ -94,10 +101,21 @@ class MainActivity : ComponentActivity() {
                 val browser = @Composable { modifier: Modifier ->
                     // Page fills the screen; the bar's chips float over it (no bar background).
                     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
-                        AndroidView(
-                            factory = { engineView.asView() },
-                            modifier = Modifier.fillMaxSize().statusBarsPadding(),
-                        )
+                        // Last finger-down point over the page: where the long-press menu opens. Observed, never consumed.
+                        var touch by remember { mutableStateOf(IntOffset.Zero) }
+                        Box(
+                            Modifier.fillMaxSize().statusBarsPadding().pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                                        e.changes.firstOrNull { it.changedToDown() }?.let { touch = it.position.round() }
+                                    }
+                                }
+                            },
+                        ) {
+                            AndroidView(factory = { engineView.asView() }, modifier = Modifier.fillMaxSize())
+                            PageContextMenu(touch)
+                        }
                         Box(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                                 // Page fixed/bottom-sheet content sits above the floating bar instead of under it.
