@@ -4,7 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import dev.nezha.nook.sidebar.newTab
-import androidx.fragment.app.FragmentActivity
+import androidx.appcompat.app.AppCompatActivity
+import mozilla.components.feature.webnotifications.WebNotificationIntentProcessor
 import kotlinx.coroutines.Dispatchers
 import mozilla.components.feature.prompts.PromptFeature
 import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
@@ -76,8 +77,9 @@ import kotlinx.coroutines.launch
 import mozilla.components.feature.session.SessionFeature
 import mozilla.components.browser.state.selector.selectedTab
 
-// FragmentActivity, not ComponentActivity: PromptFeature shows its dialogs as fragments.
-class MainActivity : FragmentActivity() {
+// AppCompatActivity (a FragmentActivity): PromptFeature shows dialogs as fragments, and
+// NotificationsDelegate needs it to ask for the notification permission.
+class MainActivity : AppCompatActivity() {
     private lateinit var promptFeature: PromptFeature
     private lateinit var fullScreenFeature: FullScreenFeature
     private lateinit var sitePermissionsFeature: SitePermissionsFeature
@@ -147,6 +149,7 @@ class MainActivity : FragmentActivity() {
             coroutineScope = lifecycleScope,
         )
         lifecycle.addObserver(sitePermissionsFeature)
+        components.notificationsDelegate.bindToActivity(this)
         if (savedInstanceState == null) openLink(intent)
 
         onBackPressedDispatcher.addCallback(this) {
@@ -248,6 +251,8 @@ class MainActivity : FragmentActivity() {
 
     /** Opens a link sent by another app in a new tab of the active space. */
     private fun openLink(intent: Intent) {
+        // A tapped website notification: Gecko focuses its tab / fires the page's click handler.
+        if (WebNotificationIntentProcessor(components.engine).process(intent)) return
         val url = intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
         lifecycleScope.launch {
             (application as NookApplication).restored.join()
@@ -283,6 +288,11 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         components.closeInactiveTabs()
+    }
+
+    override fun onDestroy() {
+        components.notificationsDelegate.unBindActivity(this)
+        super.onDestroy()
     }
 
     override fun onStop() {

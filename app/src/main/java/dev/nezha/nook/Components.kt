@@ -114,6 +114,11 @@ class Components(private val context: Context) {
     fun clearContainerData(contextId: String) =
         GeckoRuntime.getDefault(context).storageController.clearDataForSessionContext(contextId)
 
+    /** Posts notifications; asks for POST_NOTIFICATIONS through the bound activity when missing. */
+    val notificationsDelegate by lazy {
+        mozilla.components.support.base.android.NotificationsDelegate(androidx.core.app.NotificationManagerCompat.from(context))
+    }
+
     /** Remembered per-site permission decisions (camera, location, ...), kept in sync with Gecko. */
     val sitePermissionsStorage by lazy {
         mozilla.components.browser.engine.gecko.permission.GeckoSitePermissionsStorage(

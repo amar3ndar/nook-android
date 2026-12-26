@@ -11,6 +11,8 @@ import dev.nezha.nook.sidebar.fixContainers
 import dev.nezha.nook.sidebar.newTab
 import dev.nezha.nook.sidebar.reconcile
 import mozilla.components.support.ktx.android.content.isMainProcess
+import mozilla.components.feature.webcompat.WebCompatFeature
+import mozilla.components.feature.webnotifications.WebNotificationFeature
 
 class NookApplication : Application() {
     lateinit var components: Components
@@ -26,6 +28,18 @@ class NookApplication : Application() {
         components = Components(this)
         components.icons.install(components.engine, components.store)
         components.initAddons(this)
+        // Mozilla's site-specific fixes for pages that break on Firefox (UA overrides, CSS/JS shims).
+        WebCompatFeature.install(components.engine)
+        // Website notifications (after the site is allowed to notify); tapping one opens MainActivity.
+        WebNotificationFeature(
+            context = this,
+            engine = components.engine,
+            browserIcons = components.icons,
+            smallIcon = R.drawable.ic_launcher_foreground,
+            sitePermissionsStorage = components.sitePermissionsStorage,
+            activityClass = MainActivity::class.java,
+            notificationsDelegate = components.notificationsDelegate,
+        )
 
         restored = components.appScope.launch {
             components.tabsUseCases.restore(components.sessionStorage)
