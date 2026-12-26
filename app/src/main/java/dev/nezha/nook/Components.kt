@@ -42,6 +42,7 @@ class Components(private val context: Context) {
     val appScope = MainScope()
 
     val history by lazy { PlacesHistoryStorage(context) }
+    val bookmarks by lazy { mozilla.components.browser.storage.sync.PlacesBookmarksStorage(context) }
 
     /**
      * Saved logins, in Mozilla's encrypted logins database. Its key lives in SecureAbove22Preferences,

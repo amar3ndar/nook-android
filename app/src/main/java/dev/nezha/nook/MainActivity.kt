@@ -79,12 +79,14 @@ import dev.nezha.nook.sidebar.closeInactiveTabs
 import dev.nezha.nook.ui.theme.NookTheme
 import kotlinx.coroutines.launch
 import mozilla.components.feature.session.SessionFeature
+import mozilla.components.feature.webauthn.WebAuthnFeature
 import mozilla.components.browser.state.selector.selectedTab
 
 // AppCompatActivity (a FragmentActivity): PromptFeature shows dialogs as fragments, and
 // NotificationsDelegate needs it to ask for the notification permission.
 class MainActivity : AppCompatActivity() {
     private lateinit var promptFeature: PromptFeature
+    private lateinit var webAuthnFeature: WebAuthnFeature
     private lateinit var fullScreenFeature: FullScreenFeature
     private lateinit var sitePermissionsFeature: SitePermissionsFeature
 
@@ -131,6 +133,14 @@ class MainActivity : AppCompatActivity() {
             isEmailMaskFeatureEnabled = { false },
         )
         lifecycle.addObserver(promptFeature)
+        // Passkeys and security keys: lets Gecko open the system's credential screens.
+        webAuthnFeature = WebAuthnFeature(
+            engine = components.engine,
+            activity = this,
+            exitFullScreen = { components.sessionUseCases.exitFullscreen(it) },
+            currentTab = { components.store.state.selectedTabId },
+        )
+        lifecycle.addObserver(webAuthnFeature)
         fullScreenFeature = FullScreenFeature(
             store = components.store,
             sessionUseCases = components.sessionUseCases,
@@ -280,9 +290,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @Deprecated("PromptFeature's file picker still uses startActivityForResult")
+    @Deprecated("PromptFeature's file picker and WebAuthnFeature still use startActivityForResult")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!promptFeature.onActivityResult(requestCode, data, resultCode)) super.onActivityResult(requestCode, resultCode, data)
+        if (promptFeature.onActivityResult(requestCode, data, resultCode)) return
+        if (!webAuthnFeature.onActivityResult(requestCode, data, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {

@@ -14,8 +14,8 @@ android {
         applicationId = "dev.nezha.nook"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -56,6 +56,8 @@ dependencies {
     implementation(libs.mozac.feature.session)
     implementation(libs.mozac.feature.tabs)
     implementation(libs.mozac.support.appservices)
+    implementation(libs.mozac.feature.webauthn)
+    implementation(libs.mozac.concept.toolbar) // supertype of the Places storages
     implementation(libs.mozac.feature.logins)
     implementation(libs.mozac.lib.dataprotect)
     implementation(libs.mozac.service.sync.logins)

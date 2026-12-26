@@ -24,6 +24,7 @@ Nook is an unofficial Android browser that brings [Zen Browser](https://zen-brow
 - **Floating bottom bar.** A space button (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, a button you choose (New tab by default, or an extension), and a menu.
 - **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
 - **Downloads.** Asks before saving, shows progress in a notification, and saves to your Downloads folder. Tap the notification to open the file.
+- **History and bookmarks.** Search your history, remove single pages, or clear the last hour, day or everything. Bookmark pages from the ⋯ menu.
 - **Long-press menu.** Long-press a link or image to open it in a new or background tab, copy it, share it, download it, or search by image.
 - **Default browser.** Links from other apps open in Nook; set it as your default from the ⋯ menu.
 - **Import from desktop Zen.** Bring your spaces, folders, pinned tabs and essentials over from Zen on your computer.
@@ -91,6 +92,7 @@ What comes over: spaces (with names, icons, colours and containers), folders, pi
 ## Known limitations
 
 - No private browsing tabs yet.
+- Passkeys depend on your passkey app accepting Nook. Google Password Manager only accepts browsers on Google's own list, so it doesn't work with Nook.
 - No sync with desktop Zen. The import is a one-time copy.
 - Only one level of folders (no folders inside folders).
 - Voice search shows "No voice input on this device" if no voice input app is available.

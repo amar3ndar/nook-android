@@ -8,6 +8,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import mozilla.appservices.places.BookmarkRoot
+import dev.nezha.nook.library.BookmarksScreen
+import dev.nezha.nook.library.HistoryScreen
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.os.Build
@@ -419,6 +423,22 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
                 enabled = content != null,
             )
             HorizontalDivider()
+            val url = content?.url.orEmpty()
+            // Existing bookmarks of this page, looked up each time the menu opens.
+            val saved by produceState(emptyList<mozilla.components.concept.storage.BookmarkNode>(), url) {
+                value = c.bookmarks.getBookmarksWithUrl(url).getOrDefault(emptyList())
+            }
+            item(if (saved.isEmpty()) "Bookmark this page" else "Remove bookmark", url.startsWith("http")) {
+                val title = content?.title.orEmpty().ifBlank { url }
+                c.appScope.launch {
+                    val result = if (saved.isEmpty()) c.bookmarks.addItem(BookmarkRoot.Mobile.id, url, title, null)
+                    else runCatching { saved.forEach { c.bookmarks.deleteNode(it.guid).getOrThrow() } }
+                    val done = if (saved.isEmpty()) "Bookmark added" else "Bookmark removed"
+                    Toast.makeText(ctx, if (result.isSuccess) done else "Couldn't update bookmark", Toast.LENGTH_SHORT).show()
+                }
+            }
+            item("Bookmarks…", true) { dialog = "bookmarks" }
+            item("History…", true) { dialog = "history" }
             if (!isDefaultBrowser(ctx)) item("Set as default browser", true) { defaultPrompt.launch(defaultBrowserIntent(ctx)) }
             item("Downloads", true) {
                 ctx.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -429,6 +449,8 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
         }
     }
     when (dialog) {
+        "bookmarks" -> BookmarksScreen { dialog = null }
+        "history" -> HistoryScreen { dialog = null }
         "extensions" -> ExtensionsDialog(onDismiss = { dialog = null }, onTabOpened = {})
     }
 }
