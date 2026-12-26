@@ -423,6 +423,7 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
             item("Downloads", true) {
                 ctx.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
+            item("Passwords…", true) { c.passwordsOpen = true }
             item("Extensions…", true) { dialog = "extensions" }
             item("Customize button…", true, onCustomize)
         }

@@ -10,6 +10,10 @@ import kotlinx.coroutines.Dispatchers
 import mozilla.components.feature.prompts.PromptFeature
 import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
 import mozilla.components.feature.tabs.WindowFeature
+import mozilla.components.feature.prompts.login.LoginDelegate
+import mozilla.components.feature.prompts.login.LoginSelectBar
+import mozilla.components.service.sync.logins.DefaultLoginValidationDelegate
+import dev.nezha.nook.logins.PasswordsDialog
 import mozilla.components.feature.session.FullScreenFeature
 import mozilla.components.feature.session.ScreenOrientationFeature
 import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
@@ -103,6 +107,8 @@ class MainActivity : AppCompatActivity() {
         lifecycle.addObserver(BrowserThumbnails(this, engineView, components.store))
         // window.open / target=_blank popups (e.g. "Sign in with Google") become tabs; window.close() closes them.
         lifecycle.addObserver(WindowFeature(components.store, components.tabsUseCases))
+        // Saved-login chooser shown above the bar when a login form has saved logins.
+        val loginBar = LoginSelectBar(this).apply { visibility = android.view.View.GONE } // LoginPicker shows it when needed
         // Page dialogs: alert/confirm/prompt, <select>, date/color pickers, file uploads, HTTP auth, repost.
         promptFeature = PromptFeature(
             activity = this,
@@ -111,6 +117,14 @@ class MainActivity : AppCompatActivity() {
             tabsUseCases = components.tabsUseCases,
             fileUploadsDirCleaner = FileUploadsDirCleaner(components.appScope, Dispatchers.IO) { cacheDir },
             onNeedToRequestPermissions = { requestPermissions(it, REQUEST_PROMPT_PERMISSIONS) },
+            loginValidationDelegate = DefaultLoginValidationDelegate(components.loginsStorage),
+            isSaveLoginEnabled = { true },
+            isLoginAutofillEnabled = { true },
+            loginExceptionStorage = components.loginExceptions,
+            loginDelegate = object : LoginDelegate {
+                override val loginPickerView get() = loginBar
+                override val onManageLogins = { components.passwordsOpen = true }
+            },
             isSuggestEmailMaskEnabled = { false },
             isEmailMaskFeatureEnabled = { false },
         )
@@ -205,17 +219,21 @@ class MainActivity : AppCompatActivity() {
                                 .onSizeChanged { engineView.setDynamicToolbarMaxHeight(it.height) }
                                 .navigationBarsPadding(),
                         ) {
-                            BottomBar(
-                                tabCount = spaceTabIds(sidebar, tabs).size,
-                                // Home: phone opens the drawer, tablet shows/hides the side panel.
-                                onHome = { if (wide) panelOpen = !panelOpen else scope.launch { drawer.open() } },
-                                onTabs = { switcher = true },
-                            )
+                            Column {
+                                AndroidView(factory = { loginBar }, modifier = Modifier.fillMaxWidth())
+                                BottomBar(
+                                    tabCount = spaceTabIds(sidebar, tabs).size,
+                                    // Home: phone opens the drawer, tablet shows/hides the side panel.
+                                    onHome = { if (wide) panelOpen = !panelOpen else scope.launch { drawer.open() } },
+                                    onTabs = { switcher = true },
+                                )
+                            }
                         }
                     }
                 }
 
                 AddonPrompts()
+                if (components.passwordsOpen) PasswordsDialog { components.passwordsOpen = false }
                 DownloadPrompt()
                 ExtensionPopup()
                 if (switcher) TabSwitcher { switcher = false }

@@ -43,8 +43,40 @@ class Components(private val context: Context) {
 
     val history by lazy { PlacesHistoryStorage(context) }
 
+    /**
+     * Saved logins, in Mozilla's encrypted logins database. Its key lives in SecureAbove22Preferences,
+     * encrypted with an Android Keystore key (not forceInsecure like Fenix's workaround).
+     */
+    val loginsStorage = lazy {
+        mozilla.components.service.sync.logins.SyncableLoginsStorage(
+            context,
+            lazy { mozilla.components.lib.dataprotect.SecureAbove22Preferences(context, "logins_key", forceInsecure = false) },
+        )
+    }
+
+    /** Sites where the user picked "Never save". */
+    val loginExceptions by lazy { mozilla.components.feature.logins.exceptions.LoginExceptionStorage(context) }
+
+    /** Saved-passwords dialog; opened from ⋯ and the login picker's "Manage passwords". */
+    var passwordsOpen by mutableStateOf(false)
+
     val engine: Engine by lazy {
-        GeckoEngine(context, DefaultSettings(historyTrackingDelegate = HistoryDelegate(lazy { history }), requestInterceptor = AmoInstallInterceptor(lazy { engine })))
+        val runtime = GeckoRuntime.getDefault(context)
+        // Gecko asks this to fill saved logins and to save new ones (after the PromptFeature "Save?" prompt).
+        runtime.autocompleteStorageDelegate = mozilla.components.browser.engine.gecko.autofill.GeckoAutocompleteStorageDelegate(
+            dev.nezha.nook.logins.NoCardsOrAddresses,
+            mozilla.components.service.sync.logins.GeckoLoginStorageDelegate(loginsStorage, isLoginAutofillEnabled = { true }),
+            appScope,
+        )
+        GeckoEngine(
+            context,
+            DefaultSettings(
+                historyTrackingDelegate = HistoryDelegate(lazy { history }),
+                requestInterceptor = AmoInstallInterceptor(lazy { engine }),
+                loginAutofillEnabled = true, // fill a site's single saved login without asking, like Firefox
+            ),
+            runtime,
+        )
     }
 
     val sidebar by lazy { SidebarStore(context.filesDir, appScope) }
