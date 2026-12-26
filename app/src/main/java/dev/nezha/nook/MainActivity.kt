@@ -206,12 +206,14 @@ class MainActivity : AppCompatActivity() {
                 BackHandler(enabled = !wide && drawer.isOpen) { scope.launch { drawer.close() } }
 
                 val browser = @Composable { modifier: Modifier ->
-                    // Page fills the screen; the bar's chips float over it (no bar background).
+                    // The bar's chips float over the page (no bar background). The page stops above the navigation bar:
+                    // GeckoView reports that inset to pages (env(safe-area-inset-bottom)) whenever it's drawn underneath,
+                    // and pages would add it on top of our bar's height (YouTube's bottom bar floated too high).
                     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
                         // Last finger-down point over the page: where the long-press menu opens. Observed, never consumed.
                         var touch by remember { mutableStateOf(IntOffset.Zero) }
                         Box(
-                            Modifier.fillMaxSize().then(if (fullScreen) Modifier else Modifier.statusBarsPadding()).pointerInput(Unit) {
+                            Modifier.fillMaxSize().then(if (fullScreen) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()).pointerInput(Unit) {
                                 awaitPointerEventScope {
                                     while (true) {
                                         val e = awaitPointerEvent(PointerEventPass.Initial)
@@ -227,9 +229,9 @@ class MainActivity : AppCompatActivity() {
                         if (fullScreen) LaunchedEffect(Unit) { engineView.setDynamicToolbarMaxHeight(0) }
                         else Box(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .navigationBarsPadding()
                                 // Page fixed/bottom-sheet content sits above the floating bar instead of under it.
-                                .onSizeChanged { engineView.setDynamicToolbarMaxHeight(it.height) }
-                                .navigationBarsPadding(),
+                                .onSizeChanged { engineView.setDynamicToolbarMaxHeight(it.height) },
                         ) {
                             Column {
                                 AndroidView(factory = { loginBar }, modifier = Modifier.fillMaxWidth())

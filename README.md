@@ -42,7 +42,7 @@ Nook is an unofficial Android browser that brings [Zen Browser](https://zen-brow
 
 ## Install
 
-1. Download **[nook-v1.5.apk](https://github.com/amar3ndar/nook-android/releases/download/v1.5/nook-v1.5.apk)** (arm64, Android 8.0+), or see the [v1.5 release](https://github.com/amar3ndar/nook-android/releases/tag/v1.5). Nook was called "Zen for Android" up to v1.3; Nook installs as a separate app, so use the desktop import to bring your spaces over, then uninstall the old one.
+1. Download **[nook-v1.5.1.apk](https://github.com/amar3ndar/nook-android/releases/download/v1.5.1/nook-v1.5.1.apk)** (arm64, Android 8.0+), or see the [v1.5.1 release](https://github.com/amar3ndar/nook-android/releases/tag/v1.5.1). Nook was called "Zen for Android" up to v1.3; Nook installs as a separate app, so use the desktop import to bring your spaces over, then uninstall the old one.
 2. Open it on your phone. If Android asks, allow your browser or file manager to install unknown apps.
 3. Open **Nook**. uBlock Origin installs itself in the background on the first launch (you need to be online).
 
@@ -99,7 +99,7 @@ What comes over: spaces (with names, icons, colours and containers), folders, pi
 - Passkeys depend on your passkey app accepting Nook. Google Password Manager only accepts browsers on Google's own list, so it doesn't work with Nook.
 - No sync with desktop Zen. The import is a one-time copy.
 - Only one level of folders (no folders inside folders).
-- Voice search shows "No voice input on this device" if no voice input app is available.
+- Voice search needs a system voice service (usually the Google app). Without one, the mic button opens the keyboard so you can use its mic.
 - arm64 devices only.
 
 ## Building from source

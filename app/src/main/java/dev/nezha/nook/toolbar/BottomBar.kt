@@ -266,7 +266,9 @@ private fun SearchPill(c: Components, modifier: Modifier) {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     try { voice.launch(intent) } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(ctx, "No voice input on this device", Toast.LENGTH_SHORT).show()
+                        // No system voice service: open the keyboard, most have their own mic.
+                        requester.requestFocus()
+                        Toast.makeText(ctx, "Use the mic on your keyboard", Toast.LENGTH_LONG).show()
                     }
                 }.padding(7.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
