@@ -9,6 +9,16 @@ import kotlinx.coroutines.Dispatchers
 import mozilla.components.feature.prompts.PromptFeature
 import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
 import mozilla.components.feature.tabs.WindowFeature
+import mozilla.components.feature.session.FullScreenFeature
+import mozilla.components.feature.session.ScreenOrientationFeature
+import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
+import mozilla.components.feature.sitepermissions.SitePermissionsFeature
+import mozilla.components.feature.sitepermissions.SitePermissionsRules
+import mozilla.components.feature.sitepermissions.SitePermissionsRules.Action
+import mozilla.components.feature.sitepermissions.SitePermissionsRules.AutoplayAction
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.addCallback
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -69,6 +79,11 @@ import mozilla.components.browser.state.selector.selectedTab
 // FragmentActivity, not ComponentActivity: PromptFeature shows its dialogs as fragments.
 class MainActivity : FragmentActivity() {
     private lateinit var promptFeature: PromptFeature
+    private lateinit var fullScreenFeature: FullScreenFeature
+    private lateinit var sitePermissionsFeature: SitePermissionsFeature
+
+    /** A page (usually a video) is fullscreen: system bars and our bar are hidden. */
+    private var fullScreen by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,10 +113,44 @@ class MainActivity : FragmentActivity() {
             isEmailMaskFeatureEnabled = { false },
         )
         lifecycle.addObserver(promptFeature)
+        fullScreenFeature = FullScreenFeature(
+            store = components.store,
+            sessionUseCases = components.sessionUseCases,
+            viewportFitChanged = { window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = it } },
+            fullScreenChanged = ::onFullScreenChanged,
+        )
+        lifecycle.addObserver(fullScreenFeature)
+        // Landscape videos rotate to landscape in fullscreen; screen.orientation.lock() works for sites/games.
+        lifecycle.addObserver(MediaSessionFullscreenFeature(this, components.store, null))
+        lifecycle.addObserver(ScreenOrientationFeature(components.engine, this))
+        // Camera, microphone, location, notifications, DRM, autoplay: asks per site, decisions remembered.
+        sitePermissionsFeature = SitePermissionsFeature(
+            context = this,
+            storage = components.sitePermissionsStorage,
+            sitePermissionsRules = SitePermissionsRules(
+                camera = Action.ASK_TO_ALLOW,
+                location = Action.ASK_TO_ALLOW,
+                notification = Action.ASK_TO_ALLOW,
+                microphone = Action.ASK_TO_ALLOW,
+                autoplayAudible = AutoplayAction.BLOCKED, // Firefox default: no surprise sound
+                autoplayInaudible = AutoplayAction.ALLOWED,
+                persistentStorage = Action.ASK_TO_ALLOW,
+                mediaKeySystemAccess = Action.ASK_TO_ALLOW,
+                crossOriginStorageAccess = Action.ASK_TO_ALLOW,
+                localDeviceAccess = Action.ASK_TO_ALLOW,
+                localNetworkAccess = Action.ASK_TO_ALLOW,
+            ),
+            fragmentManager = supportFragmentManager,
+            onNeedToRequestPermissions = { requestPermissions(it, REQUEST_SITE_PERMISSIONS) },
+            onShouldShowRequestPermissionRationale = { shouldShowRequestPermissionRationale(it) },
+            store = components.store,
+            coroutineScope = lifecycleScope,
+        )
+        lifecycle.addObserver(sitePermissionsFeature)
         if (savedInstanceState == null) openLink(intent)
 
         onBackPressedDispatcher.addCallback(this) {
-            if (promptFeature.onBackPressed() || sessionFeature.onBackPressed()) return@addCallback
+            if (promptFeature.onBackPressed() || fullScreenFeature.onBackPressed() || sessionFeature.onBackPressed()) return@addCallback
             // A popup with no history left: close it and go back to the page that opened it (Firefox behavior).
             val tab = components.store.state.selectedTab
             if (tab?.parentId != null) {
@@ -118,7 +167,9 @@ class MainActivity : FragmentActivity() {
                 val sidebar by components.sidebar.state.collectAsState()
                 val tabs by components.store.observeAsComposableState { it.tabs }
                 val theme = sidebar.spaces.find { it.uuid == sidebar.activeSpaceId }?.theme
-                val wide = LocalConfiguration.current.screenWidthDp >= 600
+                // Smallest width, not current width: a phone turned to landscape (e.g. fullscreen video) must not switch
+                // to the tablet layout, which would move and re-attach the engine view mid-fullscreen (black page).
+                val wide = LocalConfiguration.current.smallestScreenWidthDp >= 600
                 var panelOpen by rememberSaveable { mutableStateOf(true) }
                 var switcher by rememberSaveable { mutableStateOf(false) }
                 val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -131,7 +182,7 @@ class MainActivity : FragmentActivity() {
                         // Last finger-down point over the page: where the long-press menu opens. Observed, never consumed.
                         var touch by remember { mutableStateOf(IntOffset.Zero) }
                         Box(
-                            Modifier.fillMaxSize().statusBarsPadding().pointerInput(Unit) {
+                            Modifier.fillMaxSize().then(if (fullScreen) Modifier else Modifier.statusBarsPadding()).pointerInput(Unit) {
                                 awaitPointerEventScope {
                                     while (true) {
                                         val e = awaitPointerEvent(PointerEventPass.Initial)
@@ -143,7 +194,9 @@ class MainActivity : FragmentActivity() {
                             AndroidView(factory = { engineView.asView() }, modifier = Modifier.fillMaxSize())
                             PageContextMenu(touch)
                         }
-                        Box(
+                        // Fullscreen: no bar, so nothing reserved for it at the bottom of the page.
+                        if (fullScreen) LaunchedEffect(Unit) { engineView.setDynamicToolbarMaxHeight(0) }
+                        else Box(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                                 // Page fixed/bottom-sheet content sits above the floating bar instead of under it.
                                 .onSizeChanged { engineView.setDynamicToolbarMaxHeight(it.height) }
@@ -166,7 +219,7 @@ class MainActivity : FragmentActivity() {
                 if (wide) {
                     // ponytail: persistent panel, not desktop's collapsed icon rail; cross-section drag-and-drop not done.
                     Row(Modifier.fillMaxSize()) {
-                        if (panelOpen) Box(Modifier.width(320.dp).fillMaxHeight()) { SidebarDrawerContent(onTabSelected = {}) }
+                        if (panelOpen && !fullScreen) Box(Modifier.width(320.dp).fillMaxHeight()) { SidebarDrawerContent(onTabSelected = {}) }
                         browser(Modifier.weight(1f))
                     }
                 } else {
@@ -176,7 +229,9 @@ class MainActivity : FragmentActivity() {
                         gesturesEnabled = drawer.isOpen,
                         drawerContent = {
                             // Insets handled inside so the space gradient reaches under the system bars.
-                            ModalDrawerSheet(Modifier.fillMaxWidth(0.85f), windowInsets = WindowInsets(0)) {
+                            // Fixed width (85% of the narrow side): a width that changes on rotation leaves the drawer's
+                            // closed position stale and it shows up open (seen entering landscape fullscreen video).
+                            ModalDrawerSheet(Modifier.width((LocalConfiguration.current.smallestScreenWidthDp * 0.85f).dp), windowInsets = WindowInsets(0)) {
                                 SidebarDrawerContent(onTabSelected = { scope.launch { drawer.close() } })
                             }
                         },
@@ -207,7 +262,22 @@ class MainActivity : FragmentActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_PROMPT_PERMISSIONS) promptFeature.onPermissionsResult(permissions, grantResults)
+        when (requestCode) {
+            REQUEST_PROMPT_PERMISSIONS -> promptFeature.onPermissionsResult(permissions, grantResults)
+            REQUEST_SITE_PERMISSIONS -> sitePermissionsFeature.onPermissionsResult(permissions, grantResults)
+        }
+    }
+
+    private fun onFullScreenChanged(enabled: Boolean) {
+        fullScreen = enabled
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            if (enabled) {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
     }
 
     override fun onStart() {
@@ -222,5 +292,6 @@ class MainActivity : FragmentActivity() {
 
     private companion object {
         const val REQUEST_PROMPT_PERMISSIONS = 1
+        const val REQUEST_SITE_PERMISSIONS = 2
     }
 }

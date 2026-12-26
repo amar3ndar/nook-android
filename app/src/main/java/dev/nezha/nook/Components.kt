@@ -114,6 +114,14 @@ class Components(private val context: Context) {
     fun clearContainerData(contextId: String) =
         GeckoRuntime.getDefault(context).storageController.clearDataForSessionContext(contextId)
 
+    /** Remembered per-site permission decisions (camera, location, ...), kept in sync with Gecko. */
+    val sitePermissionsStorage by lazy {
+        mozilla.components.browser.engine.gecko.permission.GeckoSitePermissionsStorage(
+            GeckoRuntime.getDefault(context),
+            mozilla.components.feature.sitepermissions.OnDiskSitePermissionsStorage(context, appScope),
+        )
+    }
+
     val sessionStorage by lazy { SessionStorage(context, engine, applicationScope = appScope) }
 
     val sessionUseCases by lazy { SessionUseCases(store) }
