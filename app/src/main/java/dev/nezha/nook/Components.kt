@@ -165,7 +165,7 @@ class Components(private val context: Context) {
     val tabsUseCases by lazy { TabsUseCases(store) }
 
     /** No crash service: log caught exceptions instead. */
-    private object LogCrashReporting : CrashReporting {
+    object LogCrashReporting : CrashReporting {
         override fun submitCaughtException(throwable: Throwable): Job {
             android.util.Log.e("Nook", "caught exception", throwable)
             return Job().apply { complete() }

@@ -25,6 +25,10 @@ class NookApplication : Application() {
         super.onCreate()
         // Gecko content processes run this Application class too; only the main process owns state.
         if (!isMainProcess()) return
+        // Mozilla's Rust components (logins crypto/NSS, places) must be initialized before any of them is used.
+        mozilla.components.support.AppServicesInitializer.init(
+            mozilla.components.support.AppServicesInitializer.Config(Components.LogCrashReporting),
+        )
         components = Components(this)
         components.icons.install(components.engine, components.store)
         components.initAddons(this)

@@ -119,6 +119,8 @@ class MainActivity : AppCompatActivity() {
             onNeedToRequestPermissions = { requestPermissions(it, REQUEST_PROMPT_PERMISSIONS) },
             loginValidationDelegate = DefaultLoginValidationDelegate(components.loginsStorage),
             isSaveLoginEnabled = { true },
+            // Its default (true) drops every save prompt; it is only for Firefox's generated-password flow.
+            hideUpdateFragmentAfterSavingGeneratedPassword = { _, _ -> false },
             isLoginAutofillEnabled = { true },
             loginExceptionStorage = components.loginExceptions,
             loginDelegate = object : LoginDelegate {
