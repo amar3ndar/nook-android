@@ -4,7 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import dev.nezha.nook.sidebar.newTab
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.Dispatchers
+import mozilla.components.feature.prompts.PromptFeature
+import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
+import mozilla.components.feature.tabs.WindowFeature
 import androidx.activity.addCallback
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -60,8 +64,12 @@ import dev.nezha.nook.sidebar.closeInactiveTabs
 import dev.nezha.nook.ui.theme.NookTheme
 import kotlinx.coroutines.launch
 import mozilla.components.feature.session.SessionFeature
+import mozilla.components.browser.state.selector.selectedTab
 
-class MainActivity : ComponentActivity() {
+// FragmentActivity, not ComponentActivity: PromptFeature shows its dialogs as fragments.
+class MainActivity : FragmentActivity() {
+    private lateinit var promptFeature: PromptFeature
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -76,10 +84,29 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(sessionFeature)
         // Captures the selected page after each load; ThumbnailsMiddleware saves it for the tab switcher.
         lifecycle.addObserver(BrowserThumbnails(this, engineView, components.store))
+        // window.open / target=_blank popups (e.g. "Sign in with Google") become tabs; window.close() closes them.
+        lifecycle.addObserver(WindowFeature(components.store, components.tabsUseCases))
+        // Page dialogs: alert/confirm/prompt, <select>, date/color pickers, file uploads, HTTP auth, repost.
+        promptFeature = PromptFeature(
+            activity = this,
+            store = components.store,
+            fragmentManager = supportFragmentManager,
+            tabsUseCases = components.tabsUseCases,
+            fileUploadsDirCleaner = FileUploadsDirCleaner(components.appScope, Dispatchers.IO) { cacheDir },
+            onNeedToRequestPermissions = { requestPermissions(it, REQUEST_PROMPT_PERMISSIONS) },
+            isSuggestEmailMaskEnabled = { false },
+            isEmailMaskFeatureEnabled = { false },
+        )
+        lifecycle.addObserver(promptFeature)
         if (savedInstanceState == null) openLink(intent)
 
         onBackPressedDispatcher.addCallback(this) {
-            if (!sessionFeature.onBackPressed()) {
+            if (promptFeature.onBackPressed() || sessionFeature.onBackPressed()) return@addCallback
+            // A popup with no history left: close it and go back to the page that opened it (Firefox behavior).
+            val tab = components.store.state.selectedTab
+            if (tab?.parentId != null) {
+                components.tabsUseCases.removeTab(tab.id, selectParentIfExists = true)
+            } else {
                 isEnabled = false
                 onBackPressedDispatcher.onBackPressed()
                 isEnabled = true
@@ -173,6 +200,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Deprecated("PromptFeature's file picker still uses startActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!promptFeature.onActivityResult(requestCode, data, resultCode)) super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_PROMPT_PERMISSIONS) promptFeature.onPermissionsResult(permissions, grantResults)
+    }
+
     override fun onStart() {
         super.onStart()
         components.closeInactiveTabs()
@@ -181,5 +218,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         components.sidebar.flush()
+    }
+
+    private companion object {
+        const val REQUEST_PROMPT_PERMISSIONS = 1
     }
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Nook" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- MaterialComponents (not platform Material): Mozilla prompt dialogs (alerts, selects, file picker) need it. -->
+    <style name="Theme.Nook" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
 </resources>

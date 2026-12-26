@@ -55,6 +55,7 @@ dependencies {
     implementation(libs.mozac.browser.session.storage)
     implementation(libs.mozac.feature.session)
     implementation(libs.mozac.feature.tabs)
+    implementation(libs.mozac.feature.prompts)
     implementation(libs.mozac.support.base)
     implementation(libs.mozac.support.utils)
     implementation(libs.mozac.concept.base)
