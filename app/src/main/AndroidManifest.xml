@@ -14,6 +14,15 @@
     <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- See which apps open links like tg:// or mailto:, so a tap on one can be handed over. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="*" />
+        </intent>
+    </queries>
+
     <application
         android:name=".NookApplication"
         android:allowBackup="true"

@@ -24,8 +24,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +54,7 @@ import dev.nezha.nook.ui.accent
 import dev.nezha.nook.ui.spaceGradient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.concept.base.images.ImageLoadRequest
 import mozilla.components.lib.state.ext.observeAsComposableState
@@ -88,12 +93,22 @@ fun TabSwitcher(onDismiss: () -> Unit) {
                     items(ids, key = { it }) { id ->
                         val tab = byId.getValue(id)
                         val meta = sidebar.tabMeta[id]
-                        TabCard(
-                            tab, meta?.zenStaticLabel ?: if (tab.content.url == "about:blank") "New tab" else tab.content.title.ifEmpty { tab.content.url },
-                            selected = id == selectedId, accent = accent,
-                            onClose = { c.closeTab(id) },
-                            onClick = { c.tabsUseCases.selectTab(id); onDismiss() },
-                        )
+                        // Swipe a card sideways to close it; let go before 40% and it springs back.
+                        val swipe = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.4f })
+                        SwipeToDismissBox(swipe, backgroundContent = {}, modifier = Modifier.animateItem(), onDismiss = { c.closeTab(id) }) {
+                            // Fades out as it goes: the card travels its own width, which ends on top of its neighbour.
+                            // This block also runs before the first layout, when requireOffset() throws; the direction is still Settled then.
+                            Box(Modifier.graphicsLayer {
+                                if (swipe.dismissDirection != SwipeToDismissBoxValue.Settled) alpha = 1f - (abs(swipe.requireOffset()) / size.width).coerceIn(0f, 1f)
+                            }) {
+                                TabCard(
+                                    tab, meta?.zenStaticLabel ?: if (tab.content.url == "about:blank") "New tab" else tab.content.title.ifEmpty { tab.content.url },
+                                    selected = id == selectedId, accent = accent,
+                                    onClose = { c.closeTab(id) },
+                                    onClick = { c.tabsUseCases.selectTab(id); onDismiss() },
+                                )
+                            }
+                        }
                     }
                 }
             }

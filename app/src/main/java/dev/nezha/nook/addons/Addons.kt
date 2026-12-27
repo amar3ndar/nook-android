@@ -61,15 +61,20 @@ fun isUserPrompt(req: WebExtensionPromptRequest?): Boolean = when (req) {
 /**
  * Gecko's own link-install path drops AMO "Add to Firefox" taps silently in our embedding,
  * so hand user-tapped .xpi links on AMO to the same installer uBlock uses (its prompts then show via AddonPrompts).
+ * Everything else goes to [next].
  */
-class AmoInstallInterceptor(private val engine: Lazy<mozilla.components.concept.engine.Engine>) :
-    mozilla.components.concept.engine.request.RequestInterceptor {
+class AmoInstallInterceptor(
+    private val engine: Lazy<mozilla.components.concept.engine.Engine>,
+    private val next: mozilla.components.concept.engine.request.RequestInterceptor,
+) : mozilla.components.concept.engine.request.RequestInterceptor {
     override fun onLoadRequest(
         engineSession: mozilla.components.concept.engine.EngineSession, uri: String, lastUri: String?,
         hasUserGesture: Boolean, isSameDomain: Boolean, isRedirect: Boolean, isDirectNavigation: Boolean, isSubframeRequest: Boolean,
     ): mozilla.components.concept.engine.request.RequestInterceptor.InterceptionResponse? {
         val u = android.net.Uri.parse(uri)
-        if (u.scheme != "https" || u.host != "addons.mozilla.org" || u.path?.endsWith(".xpi") != true) return null
+        if (u.scheme != "https" || u.host != "addons.mozilla.org" || u.path?.endsWith(".xpi") != true) {
+            return next.onLoadRequest(engineSession, uri, lastUri, hasUserGesture, isSameDomain, isRedirect, isDirectNavigation, isSubframeRequest)
+        }
         engine.value.installWebExtension(
             uri, InstallationMethod.MANAGER,
             onError = { Log.w("NookAddons", "AMO install failed", it) },

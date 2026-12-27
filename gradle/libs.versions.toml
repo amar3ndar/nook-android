@@ -32,6 +32,7 @@ mozac-browser-engine-gecko = { group = "org.mozilla.components", name = "browser
 mozac-browser-state = { group = "org.mozilla.components", name = "browser-state", version.ref = "mozac" }
 mozac-browser-session-storage = { group = "org.mozilla.components", name = "browser-session-storage", version.ref = "mozac" }
 mozac-feature-session = { group = "org.mozilla.components", name = "feature-session", version.ref = "mozac" }
+mozac-feature-app-links = { group = "org.mozilla.components", name = "feature-app-links", version.ref = "mozac" }
 mozac-feature-tabs = { group = "org.mozilla.components", name = "feature-tabs", version.ref = "mozac" }
 mozac-support-appservices = { group = "org.mozilla.components", name = "support-appservices", version.ref = "mozac" }
 mozac-feature-webauthn = { group = "org.mozilla.components", name = "feature-webauthn", version.ref = "mozac" }

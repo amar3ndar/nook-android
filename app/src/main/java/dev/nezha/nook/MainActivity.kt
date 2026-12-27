@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import dev.nezha.nook.sidebar.newTab
 import androidx.appcompat.app.AppCompatActivity
+import mozilla.components.feature.app.links.AppLinksFeature
 import mozilla.components.feature.webnotifications.WebNotificationIntentProcessor
 import kotlinx.coroutines.Dispatchers
 import mozilla.components.feature.prompts.PromptFeature
@@ -109,6 +110,17 @@ class MainActivity : AppCompatActivity() {
         lifecycle.addObserver(BrowserThumbnails(this, engineView, components.store))
         // window.open / target=_blank popups (e.g. "Sign in with Google") become tabs; window.close() closes them.
         lifecycle.addObserver(WindowFeature(components.store, components.tabsUseCases))
+        // tg:, mailto:, intent: links: asks "Open in <app>?", then hands the link over. Cancel loads the link's web fallback, if any.
+        lifecycle.addObserver(
+            AppLinksFeature(
+                context = this,
+                store = components.store,
+                fragmentManager = supportFragmentManager,
+                launchInApp = ::opensInApp,
+                failedToLaunchAction = { fallback -> fallback?.let { components.sessionUseCases.loadUrl(it) } },
+                loadUrlUseCase = components.sessionUseCases.loadUrl,
+            ),
+        )
         // Saved-login chooser shown above the bar when a login form has saved logins.
         val loginBar = LoginSelectBar(this).apply { visibility = android.view.View.GONE } // LoginPicker shows it when needed
         // Page dialogs: alert/confirm/prompt, <select>, date/color pickers, file uploads, HTTP auth, repost.

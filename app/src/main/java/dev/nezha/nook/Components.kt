@@ -24,6 +24,7 @@ import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import dev.nezha.nook.addons.AmoInstallInterceptor
 import mozilla.components.concept.engine.DefaultSettings
 import mozilla.components.concept.engine.Engine
+import mozilla.components.feature.app.links.AppLinksInterceptor
 import mozilla.components.feature.recentlyclosed.RecentlyClosedMiddleware
 import mozilla.components.feature.recentlyclosed.RecentlyClosedTabsStorage
 import mozilla.components.feature.session.HistoryDelegate
@@ -35,6 +36,9 @@ import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
+
+/** Links the engine can't load (tg:, mailto:, intent:, market:) go to other apps; websites always stay in Nook. */
+fun opensInApp(url: String) = !url.startsWith("http:", ignoreCase = true) && !url.startsWith("https:", ignoreCase = true)
 
 /** App-wide singletons (AC sample-browser style, no DI framework). */
 class Components(private val context: Context) {
@@ -73,7 +77,7 @@ class Components(private val context: Context) {
             context,
             DefaultSettings(
                 historyTrackingDelegate = HistoryDelegate(lazy { history }),
-                requestInterceptor = AmoInstallInterceptor(lazy { engine }),
+                requestInterceptor = AmoInstallInterceptor(lazy { engine }, next = AppLinksInterceptor(context, launchInApp = ::opensInApp)),
                 loginAutofillEnabled = true, // fill a site's single saved login without asking, like Firefox
             ),
             runtime,
