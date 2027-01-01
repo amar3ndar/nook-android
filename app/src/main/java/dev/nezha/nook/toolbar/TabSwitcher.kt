@@ -25,14 +25,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.nezha.nook.components
+import dev.nezha.nook.sidebar.IsolatedMark
+import dev.nezha.nook.sidebar.UndoCloseBar
 import dev.nezha.nook.sidebar.closeTab
+import dev.nezha.nook.sidebar.isIsolatedContext
 import dev.nezha.nook.sidebar.newTab
 import dev.nezha.nook.sidebar.viewFor
 import dev.nezha.nook.ui.accent
@@ -86,7 +90,7 @@ fun TabSwitcher(onDismiss: () -> Unit) {
                     TextButton(onClick = onDismiss) { Text("Done") }
                 }
                 LazyVerticalGrid(
-                    GridCells.Adaptive(160.dp), Modifier.fillMaxSize(),
+                    GridCells.Adaptive(160.dp), Modifier.fillMaxWidth().weight(1f),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -94,7 +98,8 @@ fun TabSwitcher(onDismiss: () -> Unit) {
                         val tab = byId.getValue(id)
                         val meta = sidebar.tabMeta[id]
                         // Swipe a card sideways to close it; let go before 40% and it springs back.
-                        val swipe = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.4f })
+                        // Not rememberSwipeToDismissBoxState: that saves "dismissed" per tab id, so an undone close would close again.
+                        val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold = { it * 0.4f }) }
                         SwipeToDismissBox(swipe, backgroundContent = {}, modifier = Modifier.animateItem(), onDismiss = { c.closeTab(id) }) {
                             // Fades out as it goes: the card travels its own width, which ends on top of its neighbour.
                             // This block also runs before the first layout, when requireOffset() throws; the direction is still Settled then.
@@ -111,6 +116,7 @@ fun TabSwitcher(onDismiss: () -> Unit) {
                         }
                     }
                 }
+                UndoCloseBar()
             }
         }
     }
@@ -133,6 +139,7 @@ private fun TabCard(tab: TabSessionState, title: String, selected: Boolean, acce
             tab.content.icon?.let { Image(it.asImageBitmap(), null, Modifier.size(16.dp).clip(RoundedCornerShape(3.dp))) }
                 ?: Spacer(Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
+            if (isIsolatedContext(tab.contextId)) IsolatedMark(Modifier.padding(end = 4.dp))
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Text("✕", Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(horizontal = 8.dp, vertical = 2.dp))
         }

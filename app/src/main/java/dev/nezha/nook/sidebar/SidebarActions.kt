@@ -3,11 +3,19 @@ package dev.nezha.nook.sidebar
 import dev.nezha.nook.Components
 import java.util.UUID
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.TabListAction
+import mozilla.components.browser.state.action.UndoAction
+import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.state.recover.TabState
+import mozilla.components.lib.state.ext.flow
 
 // Actions that touch both the BrowserStore and the SidebarStore.
 
@@ -34,10 +42,60 @@ private fun Components.selectInActiveSpace(excluding: String?) {
     if (recent != null) tabsUseCases.selectTab(recent.id) else newTab()
 }
 
-/** Opens a tab in the active space, inside that space's container (if isolated). */
-fun Components.newTab(url: String = Components.HOME_URL, select: Boolean = true) {
+/**
+ * Opens a tab in the active space, inside that space's container (if isolated). [from]: the tab whose page the link
+ * was on; if that is an isolated tab, the new one shares its cookies.
+ */
+fun Components.newTab(url: String = Components.HOME_URL, select: Boolean = true, from: TabSessionState? = null) {
     val s = sidebar.state.value
-    tabsUseCases.addTab(url, selectTab = select, contextId = s.spaces.find { it.uuid == s.activeSpaceId }?.contextId)
+    val contextId = from?.contextId?.takeIf(::isIsolatedContext) ?: s.spaces.find { it.uuid == s.activeSpaceId }?.contextId
+    tabsUseCases.addTab(url, selectTab = select, contextId = contextId)
+}
+
+/** Opens a tab with its own empty cookie container, kept until its last tab is closed. */
+fun Components.newIsolatedTab(url: String = Components.HOME_URL) {
+    tabsUseCases.addTab(url, selectTab = true, contextId = newIsolatedContext())
+}
+
+/** Reopens the tab in a fresh container of its own, or back in its space's container. */
+fun Components.setTabIsolated(tabId: String, isolated: Boolean) = reopenInContainer(tabId, if (isolated) newIsolatedContext() else null)
+
+/** A closed isolated tab that can still be brought back (UndoMiddleware keeps it for a few seconds). */
+fun Components.undoableIsolatedTab(state: BrowserState): Boolean = state.undoHistory.tabs.any { t ->
+    isIsolatedContext(t.state.contextId) && t.state.id !in unloadingTabIds && state.tabs.none { it.id == t.state.id }
+}
+
+fun Components.undoCloseTab() {
+    val metas = sidebar.lastRemoved
+    store.dispatch(UndoAction.RestoreRecoverableTabs)
+    // The middleware restores in a Main coroutine it just launched; this one runs right after it.
+    appScope.launch {
+        val live = store.state.tabs.mapTo(HashSet()) { it.id }
+        sidebar.update { s ->
+            val back = metas.filter { (id, m) -> id in live && s.spaces.any { it.uuid == m.spaceId } }
+                .mapValues { (_, m) -> if (s.folders.any { it.id == m.folderId }) m else m.copy(folderId = null) }
+            s.copy(tabMeta = s.tabMeta + back)
+        }
+    }
+}
+
+/**
+ * Deletes the data of isolated containers once no tab uses them: now (left over from a killed app) and after closes.
+ * Call only after the session is restored; before that every container looks unused.
+ */
+fun Components.startWipingIsolatedData() {
+    appScope.launch {
+        store.flow(null).map { s -> (s.tabs.map { it.contextId } + s.undoHistory.tabs.map { it.state.contextId }).toSet() }
+            .distinctUntilChanged()
+            // Undo clears its history just before the tab is back; collectLatest drops the wipe when the tab returns.
+            .collectLatest { inUse ->
+                delay(1_000)
+                val unused = sidebar.state.value.unusedIsolatedContexts(inUse)
+                if (unused.isEmpty()) return@collectLatest
+                unused.forEach { clearContainerData(it) }
+                sidebar.update { it.copy(isolatedContexts = it.isolatedContexts - unused) }
+            }
+    }
 }
 
 /**
@@ -47,10 +105,11 @@ fun Components.newTab(url: String = Components.HOME_URL, select: Boolean = true)
  */
 fun Components.fixContainers() {
     val live = store.state.tabs.associate { it.id to it.contextId }
-    sidebar.state.value.tabsOutsideContainer(live).forEach { reopenInSpaceContainer(it) }
+    sidebar.state.value.tabsOutsideContainer(live).forEach { reopenInContainer(it, sidebar.state.value.tabMeta[it]?.isolatedContextId) }
 }
 
-private fun Components.reopenInSpaceContainer(tabId: String) {
+/** [isolatedContext] null = the space's container. */
+private fun Components.reopenInContainer(tabId: String, isolatedContext: String?) {
     val s = sidebar.state.value
     val meta = s.tabMeta[tabId] ?: return
     val space = s.spaces.find { it.uuid == meta.spaceId } ?: return
@@ -58,11 +117,11 @@ private fun Components.reopenInSpaceContainer(tabId: String) {
     val newId = UUID.randomUUID().toString()
     store.dispatch(
         TabListAction.AddTabAction(
-            createTab(url = tab.content.url, id = newId, contextId = space.contextId, title = tab.content.title),
+            createTab(url = tab.content.url, id = newId, contextId = isolatedContext ?: space.contextId, title = tab.content.title),
             select = store.state.selectedTabId == tabId,
         ),
     )
-    sidebar.update { it.copy(tabMeta = it.tabMeta + (newId to meta)) } // replace the auto-created meta
+    sidebar.update { it.copy(tabMeta = it.tabMeta + (newId to meta.copy(isolatedContextId = isolatedContext))) } // replace the auto-created meta
     unloadingTabIds += tabId // a move, not a close
     store.dispatch(TabListAction.RemoveTabAction(tabId))
 }

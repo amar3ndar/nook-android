@@ -246,6 +246,7 @@ class MainActivity : AppCompatActivity() {
                                 .onSizeChanged { engineView.setDynamicToolbarMaxHeight(it.height) },
                         ) {
                             Column {
+                                dev.nezha.nook.sidebar.UndoCloseBar()
                                 AndroidView(factory = { loginBar }, modifier = Modifier.fillMaxWidth())
                                 BottomBar(
                                     tabCount = spaceTabIds(sidebar, tabs).size,

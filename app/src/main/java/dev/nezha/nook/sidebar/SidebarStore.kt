@@ -30,6 +30,10 @@ class SidebarStore(dir: File, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(load().withValidSpaces())
     val state: StateFlow<Sidebar> = _state.asStateFlow()
 
+    /** Metadata of the last removed tabs, so undoing the close can put pins back where they were. */
+    var lastRemoved: Map<String, TabMeta> = emptyMap()
+        private set
+
     fun update(transform: (Sidebar) -> Sidebar) {
         val before = _state.value
         _state.update(transform)
@@ -85,7 +89,11 @@ class SidebarStore(dir: File, private val scope: CoroutineScope) {
             val beforeIds = before.mapTo(HashSet()) { it.id }
             val removed = beforeIds - afterIds.toSet()
             val added = afterIds.filter { it !in beforeIds }
-            if (removed.isNotEmpty() || added.isNotEmpty()) update { it.onTabsChanged(removed, added) }
+            if (removed.isNotEmpty()) lastRemoved = _state.value.tabMeta.filterKeys { it in removed }
+            if (removed.isNotEmpty() || added.isNotEmpty()) {
+                val contexts = after.associate { it.id to it.contextId }
+                update { it.onTabsChanged(removed, added, contexts) }
+            }
         }
     }
 

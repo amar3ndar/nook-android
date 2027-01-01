@@ -12,7 +12,16 @@ data class Sidebar(
     /** Keyed by AC tab id (stable across session restore). */
     val tabMeta: Map<String, TabMeta> = emptyMap(),
     val activeSpaceId: String = "",
+    /** Containers of isolated tabs that may still hold data on disk; wiped once unused (see unusedIsolatedContexts). */
+    val isolatedContexts: Set<String> = emptySet(),
 )
+
+private const val ISOLATED_PREFIX = "nook-tab-"
+
+/** Cookie container for a new isolated tab. Tabs opened from it share the container. */
+fun newIsolatedContext(): String = ISOLATED_PREFIX + UUID.randomUUID()
+
+fun isIsolatedContext(contextId: String?): Boolean = contextId?.startsWith(ISOLATED_PREFIX) == true
 
 @Serializable
 data class Space(
@@ -63,6 +72,8 @@ data class TabMeta(
     /** User rename; overrides the page title. */
     val zenStaticLabel: String? = null,
     val position: Int = 0,
+    /** Set for an isolated tab: its own cookie container, used instead of the space's. */
+    val isolatedContextId: String? = null,
 ) {
     /** Pins, essentials and folder children survive their tab going away; regular tabs don't. */
     val isPersistent: Boolean get() = pinned || essential || folderId != null
@@ -81,13 +92,16 @@ fun Sidebar.withValidSpaces(newId: () -> String = { UUID.randomUUID().toString()
 /**
  * Live sync, run after every BrowserStore action that changed the tab list.
  * [removed]: tabs that existed before the action and are gone now. [added]: new tab ids.
+ * [contexts]: tab id -> contextId of the added tabs.
  */
-fun Sidebar.onTabsChanged(removed: Set<String>, added: List<String>): Sidebar {
+fun Sidebar.onTabsChanged(removed: Set<String>, added: List<String>, contexts: Map<String, String?> = emptyMap()): Sidebar {
     if (removed.isEmpty() && added.none { it !in tabMeta }) return this
     val meta = tabMeta - removed
     var next = meta.regularPositionEnd(activeSpaceId)
-    val newMeta = added.filter { it !in meta }.associateWith { TabMeta(spaceId = activeSpaceId, position = next++) }
-    return copy(tabMeta = meta + newMeta)
+    val newMeta = added.filter { it !in meta }.associateWith {
+        TabMeta(spaceId = activeSpaceId, position = next++, isolatedContextId = contexts[it]?.takeIf(::isIsolatedContext))
+    }
+    return copy(tabMeta = meta + newMeta, isolatedContexts = isolatedContexts + newMeta.values.mapNotNull { it.isolatedContextId })
 }
 
 /**
@@ -97,7 +111,7 @@ fun Sidebar.onTabsChanged(removed: Set<String>, added: List<String>): Sidebar {
  * - tab without meta -> regular tab in the active space
  * - folders / meta pointing at missing spaces or folders -> re-homed
  */
-fun Sidebar.reconcile(tabIds: List<String>): Pair<Sidebar, List<TabToCreate>> {
+fun Sidebar.reconcile(tabIds: List<String>, contexts: Map<String, String?> = emptyMap()): Pair<Sidebar, List<TabToCreate>> {
     val s = withValidSpaces()
     val spaceIds = s.spaces.map { it.uuid }.toSet()
     val folders = s.folders.map { if (it.workspaceId in spaceIds) it else it.copy(workspaceId = s.activeSpaceId) }
@@ -112,14 +126,14 @@ fun Sidebar.reconcile(tabIds: List<String>): Pair<Sidebar, List<TabToCreate>> {
         when {
             id in liveIds -> id to fixed
             fixed.isPersistent && fixed.homeUrl != null -> {
-                toCreate += TabToCreate(id, fixed.homeUrl, s.spaces.first { it.uuid == fixed.spaceId }.contextId)
+                toCreate += TabToCreate(id, fixed.homeUrl, fixed.isolatedContextId ?: s.spaces.first { it.uuid == fixed.spaceId }.contextId)
                 id to fixed
             }
             else -> null
         }
     }.toMap()
 
-    val reconciled = s.copy(folders = folders, tabMeta = meta).onTabsChanged(emptySet(), tabIds)
+    val reconciled = s.copy(folders = folders, tabMeta = meta).onTabsChanged(emptySet(), tabIds, contexts)
     return reconciled to toCreate
 }
 
@@ -183,8 +197,10 @@ fun Sidebar.unpin(id: String) = updateMeta(id) {
     it.copy(pinned = false, essential = false, folderId = null, homeUrl = null, position = tabMeta.regularPositionEnd(it.spaceId))
 }
 
+/** Not for isolated tabs: essentials show in every space with the same container, and theirs matches none. */
 fun Sidebar.makeEssential(id: String, url: String) = updateMeta(id) {
-    it.copy(essential = true, pinned = false, folderId = null, homeUrl = it.homeUrl ?: url, position = essentialEnd())
+    if (it.isolatedContextId != null) it
+    else it.copy(essential = true, pinned = false, folderId = null, homeUrl = it.homeUrl ?: url, position = essentialEnd())
 }
 
 /** Folder children are pins of the folder's space. */
@@ -236,22 +252,25 @@ fun Sidebar.deleteSpace(id: String): Pair<Sidebar, List<String>> {
 
 /**
  * Regular tabs unused for longer than [maxAgeMs]. Never the selected tab; pins, essentials and
- * folder children are exempt. [lastUsed]: tab id -> last access (or creation) time, epoch ms.
+ * folder children are exempt, and so are isolated tabs (closing one wipes its login). [lastUsed]: tab id -> last access (or creation) time, epoch ms.
  */
 fun Sidebar.inactiveTabs(lastUsed: Map<String, Long>, selectedId: String?, now: Long, maxAgeMs: Long): List<String> =
-    lastUsed.filter { (id, t) -> id != selectedId && tabMeta[id]?.isPersistent != true && now - t > maxAgeMs }.keys.toList()
+    lastUsed.filter { (id, t) -> id != selectedId && tabMeta[id]?.let { it.isPersistent || it.isolatedContextId != null } != true && now - t > maxAgeMs }.keys.toList()
 
 /**
  * Non-essential live tabs whose container doesn't match their space's (after a move or an isolation
  * toggle). They must be reopened in the right container. [liveTabs]: tab id -> contextId.
- * Essentials are exempt: they are keyed by their own container.
+ * Essentials are exempt: they are keyed by their own container. Isolated tabs keep theirs in any space.
  */
 fun Sidebar.tabsOutsideContainer(liveTabs: Map<String, String?>): List<String> {
     val spaceContext = spaces.associate { it.uuid to it.contextId }
     return tabMeta.filter { (id, m) ->
-        id in liveTabs && !m.essential && m.spaceId in spaceContext && liveTabs[id] != spaceContext[m.spaceId]
+        id in liveTabs && !m.essential && m.spaceId in spaceContext && liveTabs[id] != (m.isolatedContextId ?: spaceContext[m.spaceId])
     }.keys.toList()
 }
+
+/** Isolated containers no tab uses any more. [inUse]: contextIds of all open tabs and of closed ones that can still be undone. */
+fun Sidebar.unusedIsolatedContexts(inUse: Collection<String?>): Set<String> = isolatedContexts - inUse.filterNotNull().toSet()
 
 /** Rewrites positions so [orderedKeys] (tab ids and/or folder ids of one drawer section) sort in that order. */
 fun Sidebar.reorder(orderedKeys: List<String>): Sidebar {

@@ -1,5 +1,8 @@
 package dev.nezha.nook.toolbar
 
+import dev.nezha.nook.sidebar.IsolatedMark
+import dev.nezha.nook.sidebar.isIsolatedContext
+import dev.nezha.nook.sidebar.newIsolatedTab
 import dev.nezha.nook.sidebar.newSpace
 import dev.nezha.nook.sidebar.switchSpace
 import dev.nezha.nook.ui.accent
@@ -235,6 +238,7 @@ private fun SearchPill(c: Components, modifier: Modifier) {
         Row(Modifier.fillMaxSize().padding(start = 4.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             EngineChip(c)
             Spacer(Modifier.width(6.dp))
+            if (isIsolatedContext(tab?.contextId)) IsolatedMark(Modifier.padding(end = 6.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 BasicTextField(
                     value = if (focused) field else TextFieldValue(displayUrl(url)),
@@ -416,6 +420,7 @@ private fun MoreMenu(c: Components, onFind: () -> Unit, onCustomize: () -> Unit)
                 }) { Text(if (content?.loading == true) "✕" else "⟳") }
             }
             HorizontalDivider()
+            item("New isolated tab", true) { c.newIsolatedTab(); c.searchFocusRequests++ }
             item("Share", content != null) { shareTab(ctx, content!!) }
             item("Find in page", tab?.engineState?.engineSession != null, onFind)
             DropdownMenuItem(

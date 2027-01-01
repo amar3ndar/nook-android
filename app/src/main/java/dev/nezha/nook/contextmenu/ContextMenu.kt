@@ -30,6 +30,7 @@ import androidx.core.content.FileProvider
 import dev.nezha.nook.Components
 import dev.nezha.nook.components
 import dev.nezha.nook.downloads.download
+import dev.nezha.nook.sidebar.newIsolatedTab
 import dev.nezha.nook.sidebar.newTab
 import dev.nezha.nook.ui.NookMenu
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,8 @@ fun PageContextMenu(touch: IntOffset) {
     val dismiss = { c.store.dispatch(ContentAction.ConsumeHitResultAction(t.id)) }
     val page = t.content.url
     val private = t.content.private
+    // Our own fetches can only use the shared cookies, so a tab with separate ones sends none instead.
+    val cookies = t.contextId == null
 
     Box(Modifier.offset { touch }.size(1.dp)) {
         NookMenu(true, dismiss) {
@@ -73,19 +76,20 @@ fun PageContextMenu(touch: IntOffset) {
                 )
             }
             val linkItems = @Composable { url: String ->
-                item("Open in new tab") { c.newTab(url) }
-                item("Open in background") { c.newTab(url, select = false); toast(ctx, "Opened in background") }
+                item("Open in new tab") { c.newTab(url, from = t) }
+                item("Open in isolated tab") { c.newIsolatedTab(url) }
+                item("Open in background") { c.newTab(url, select = false, from = t); toast(ctx, "Opened in background") }
                 item("Copy link") { copyText(ctx, url) }
                 item("Share link") { shareText(ctx, url) }
-                item("Download link") { c.download(ctx, url, page, private) }
+                item("Download link") { c.download(ctx, url, page, private, cookies) }
             }
             val imageItems = @Composable { src: String ->
-                item("Open image in new tab") { c.newTab(src) }
-                item("Download image") { c.download(ctx, src, page, private) }
-                item("Copy image") { c.withImageFile(ctx, src, page, private) { copyUri(ctx, it) } }
-                item("Share image") { c.withImageFile(ctx, src, page, private) { shareImage(ctx, it) } }
+                item("Open image in new tab") { c.newTab(src, from = t) }
+                item("Download image") { c.download(ctx, src, page, private, cookies) }
+                item("Copy image") { c.withImageFile(ctx, src, page, private, cookies) { copyUri(ctx, it) } }
+                item("Share image") { c.withImageFile(ctx, src, page, private, cookies) { shareImage(ctx, it) } }
                 item("Copy image address") { copyText(ctx, src) }
-                item("Search by image") { c.newTab("https://lens.google.com/uploadbyurl?url=" + Uri.encode(src)) }
+                item("Search by image") { c.newTab("https://lens.google.com/uploadbyurl?url=" + Uri.encode(src), from = t) }
             }
             when (hit) {
                 is HitResult.IMAGE_SRC -> {
@@ -94,8 +98,8 @@ fun PageContextMenu(touch: IntOffset) {
                 is HitResult.IMAGE -> { header(hit.title?.takeIf { it.isNotBlank() } ?: hit.src); imageItems(hit.src) }
                 is HitResult.VIDEO, is HitResult.AUDIO -> {
                     header(hit.src)
-                    item("Open in new tab") { c.newTab(hit.src) }
-                    item("Download") { c.download(ctx, hit.src, page, private) }
+                    item("Open in new tab") { c.newTab(hit.src, from = t) }
+                    item("Download") { c.download(ctx, hit.src, page, private, cookies) }
                     item("Copy address") { copyText(ctx, hit.src) }
                     item("Share") { shareText(ctx, hit.src) }
                 }
@@ -155,7 +159,7 @@ private fun toast(ctx: Context, text: String) = Toast.makeText(ctx, text, Toast.
  * Fetches the image (with the page's cookies) into cache/shared/ and hands a content:// Uri to [then] on the main
  * thread. The folder is cleared each time, so only the latest copied/shared image is kept.
  */
-private fun Components.withImageFile(ctx: Context, src: String, referrer: String, private: Boolean, then: (Uri) -> Unit) {
+private fun Components.withImageFile(ctx: Context, src: String, referrer: String, private: Boolean, cookies: Boolean, then: (Uri) -> Unit) {
     appScope.launch {
         val uri = runCatching {
             withContext(Dispatchers.IO) {
@@ -164,7 +168,7 @@ private fun Components.withImageFile(ctx: Context, src: String, referrer: String
                     Request(
                         src,
                         headers = mozilla.components.concept.fetch.MutableHeaders("Referer" to referrer),
-                        cookiePolicy = Request.CookiePolicy.INCLUDE,
+                        cookiePolicy = if (cookies) Request.CookiePolicy.INCLUDE else Request.CookiePolicy.OMIT,
                         private = private,
                     ),
                 )

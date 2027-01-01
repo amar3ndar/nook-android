@@ -10,6 +10,7 @@ import dev.nezha.nook.sidebar.closeInactiveTabs
 import dev.nezha.nook.sidebar.fixContainers
 import dev.nezha.nook.sidebar.newTab
 import dev.nezha.nook.sidebar.reconcile
+import dev.nezha.nook.sidebar.startWipingIsolatedData
 import mozilla.components.support.ktx.android.content.isMainProcess
 import mozilla.components.feature.webcompat.WebCompatFeature
 import mozilla.components.feature.webnotifications.WebNotificationFeature
@@ -50,6 +51,7 @@ class NookApplication : Application() {
             reconcileSidebar()
             components.fixContainers()
             components.closeInactiveTabs()
+            components.startWipingIsolatedData()
             if (components.store.state.tabs.isEmpty()) components.newTab()
             // Start saving only after restore, so an empty startup state never overwrites the saved session.
             components.sessionStorage.autoSave(components.store)
@@ -62,7 +64,7 @@ class NookApplication : Application() {
     /** Repairs drift between restored tabs and sidebar.json (see Sidebar.reconcile). */
     private fun reconcileSidebar() {
         val (sidebar, toCreate) = components.sidebar.state.value
-            .reconcile(components.store.state.tabs.map { it.id })
+            .reconcile(components.store.state.tabs.map { it.id }, components.store.state.tabs.associate { it.id to it.contextId })
         components.sidebar.update { sidebar }
         toCreate.forEach {
             components.store.dispatch(

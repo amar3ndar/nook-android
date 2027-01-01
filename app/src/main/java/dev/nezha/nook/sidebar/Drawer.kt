@@ -190,6 +190,7 @@ fun SidebarDrawerContent(onTabSelected: () -> Unit) {
                 }
             }
         }
+        UndoCloseBar()
         SpaceStrip(c, spaces, activeIndex)
     }
     }
@@ -321,6 +322,7 @@ private fun TabRow(
         ) {
             Favicon(tab, label, 20.dp)
             Spacer(Modifier.width(12.dp))
+            if (isIsolatedContext(tab?.contextId)) IsolatedMark(Modifier.padding(end = 6.dp))
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             if (handle != null) handle()
             else if (onClose != null) {
@@ -411,7 +413,18 @@ private fun TabMenu(c: Components, id: String, expanded: Boolean, onDismiss: () 
         if (meta.pinned || meta.folderId != null) item("Unpin") { c.sidebar.update { it.unpin(id) } }
         else item("Pin") { c.sidebar.update { it.pin(id, url()) }; c.fixContainers() }
         if (meta.essential) item("Remove from Essentials") { c.sidebar.update { it.unpin(id) }; c.fixContainers() }
-        else item("Add to Essentials") { c.sidebar.update { it.makeEssential(id, url()) } }
+        else if (meta.isolatedContextId == null) item("Add to Essentials") { c.sidebar.update { it.makeEssential(id, url()) } }
+        if (meta.isolatedContextId != null) item("Stop isolating") {
+            showDialog {
+                ConfirmDialog("Stop isolating this tab?", "It reloads with its space's cookies. Its separate logins are deleted unless another tab shares them.",
+                    "Stop", showDialog) { c.setTabIsolated(id, false) }
+            }
+        } else if (!meta.essential) item("Isolate this tab") {
+            showDialog {
+                ConfirmDialog("Isolate this tab?", "It gets its own cookies and logins, so it reloads logged out and loses its back history. Its data is deleted when you close it.",
+                    "Isolate", showDialog) { c.setTabIsolated(id, true) }
+            }
+        }
         item("Move to folder…") {
             val s = c.sidebar.state.value
             val options = s.folders.filter { it.workspaceId == s.activeSpaceId && it.id != meta.folderId }

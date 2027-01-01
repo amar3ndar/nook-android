@@ -137,3 +137,50 @@ class ReorderTest {
         assertEquals(listOf("r2", "r1"), view.regular)
     }
 }
+
+class IsolatedTabTest {
+    private val iso = newIsolatedContext()
+    private val base = Sidebar(
+        spaces = listOf(Space("plain", "P"), Space("boxed", "B", containerTabId = 7)),
+        activeSpaceId = "plain",
+    )
+
+    @Test fun `isolated tabs keep their own container in any space`() {
+        val s = base.onTabsChanged(emptySet(), listOf("i", "n"), mapOf("i" to iso, "n" to null))
+            .moveToSpace("i", "boxed")
+        assertEquals(emptyList<String>(), s.tabsOutsideContainer(mapOf("i" to iso, "n" to null)))
+        assertEquals(listOf("i"), s.tabsOutsideContainer(mapOf("i" to null, "n" to null)))
+    }
+
+    @Test fun `isolated tabs are not auto-closed or made essential`() {
+        val s = base.onTabsChanged(emptySet(), listOf("i", "n"), mapOf("i" to iso))
+        assertEquals(listOf("n"), s.inactiveTabs(mapOf("i" to 0L, "n" to 0L), null, now = 100, maxAgeMs = 10))
+        assertEquals(s, s.makeEssential("i", "u"))
+    }
+
+    @Test fun `data is unused only when no open or undoable tab shares it`() {
+        val s = base.onTabsChanged(emptySet(), listOf("a", "b"), mapOf("a" to iso, "b" to iso))
+        assertEquals(setOf(iso), s.isolatedContexts)
+        val oneClosed = s.onTabsChanged(setOf("a"), emptyList())
+        assertEquals(emptySet<String>(), oneClosed.unusedIsolatedContexts(listOf(iso, null)))
+        val bothClosed = oneClosed.onTabsChanged(setOf("b"), emptyList())
+        assertEquals(setOf(iso), bothClosed.unusedIsolatedContexts(listOf(null, "zen-container-7")))
+    }
+
+    @Test fun `a lost isolated pin is recreated isolated, not with the space's cookies`() {
+        val s = base.onTabsChanged(emptySet(), listOf("i"), mapOf("i" to iso)).pin("i", "https://x")
+        assertEquals(listOf(TabToCreate("i", "https://x", iso)), s.reconcile(emptyList()).second)
+    }
+
+    @Test fun `startup picks up isolated tabs missing from the sidebar file`() {
+        val (s, _) = base.reconcile(listOf("i"), mapOf("i" to iso))
+        assertEquals(iso, s.tabMeta.getValue("i").isolatedContextId)
+        assertEquals(setOf(iso), s.isolatedContexts)
+    }
+
+    @Test fun `only tab containers count as isolated`() {
+        assertEquals(true, isIsolatedContext(iso))
+        assertEquals(false, isIsolatedContext("zen-container-7"))
+        assertEquals(false, isIsolatedContext(null))
+    }
+}

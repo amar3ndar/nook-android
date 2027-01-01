@@ -68,7 +68,9 @@ fun DownloadPrompt() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
-        c.appScope.launch { save(ctx.applicationContext, c.fetchClient, d) }
+        // The retry inside save() can only use the shared cookies; see PageContextMenu.
+        val cookies = c.store.state.tabs.find { it.id == d.sessionId }?.contextId == null
+        c.appScope.launch { save(ctx.applicationContext, c.fetchClient, d, cookies) }
     }, {
         pendingDownloads.remove(d)
         d.response?.close()
@@ -76,14 +78,14 @@ fun DownloadPrompt() {
 }
 
 /** Download started on purpose (long-press menu): no confirmation, straight to the notification. */
-fun dev.nezha.nook.Components.download(ctx: Context, url: String, referrer: String?, private: Boolean) {
+fun dev.nezha.nook.Components.download(ctx: Context, url: String, referrer: String?, private: Boolean, cookies: Boolean) {
     val d = DownloadState(url = url, referrerUrl = referrer, private = private)
-    appScope.launch { save(ctx.applicationContext, fetchClient, d) }
+    appScope.launch { save(ctx.applicationContext, fetchClient, d, cookies) }
 }
 
 private const val CHANNEL = "downloads"
 
-private suspend fun save(ctx: Context, client: Client, d: DownloadState) {
+private suspend fun save(ctx: Context, client: Client, d: DownloadState, cookies: Boolean) {
     val name = d.displayName()
     val notes = Notes(ctx, d.id.hashCode(), name)
     notes.progress(0, d.contentLength)
@@ -95,7 +97,7 @@ private suspend fun save(ctx: Context, client: Client, d: DownloadState) {
                     d.userAgent?.let { set("User-Agent", it) }
                     d.referrerUrl?.let { set("Referer", it) }
                 },
-                cookiePolicy = Request.CookiePolicy.INCLUDE,
+                cookiePolicy = if (cookies) Request.CookiePolicy.INCLUDE else Request.CookiePolicy.OMIT,
                 private = d.private,
             ),
         )

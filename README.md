@@ -25,6 +25,7 @@ Nook is an unofficial Android browser that brings [Zen Browser](https://zen-brow
 - **Pinned tabs and folders.** Pin the sites you use all the time, and group them into folders. Closing a pinned tab unloads it and resets it to its pinned page instead of deleting it.
 - **Essentials.** Up to 6 always-there sites shown as tiles at the top of every space.
 - **Per-space cookie isolation (optional).** Turn a space into a container so its logins and cookies stay separate from other spaces.
+- **Isolated tabs.** Give a single tab its own cookies and logins, for example to use two accounts on the same site. They're marked ❄ and survive restarts.
 - **Floating bottom bar.** A space button (spaces and folders), a search/address pill with an engine picker and voice input, a tab switcher, a button you choose (New tab by default, or an extension), and a menu.
 - **Extensions.** uBlock Origin is installed automatically on first launch. You can add more from [addons.mozilla.org](https://addons.mozilla.org/android/), and enable, disable, configure or remove them.
 - **Downloads.** Asks before saving, shows progress in a notification, and saves to your Downloads folder. Tap the notification to open the file.
@@ -42,7 +43,7 @@ Nook is an unofficial Android browser that brings [Zen Browser](https://zen-brow
 
 ## Install
 
-1. Download **[nook-v1.5.2.apk](https://github.com/amar3ndar/nook-android/releases/download/v1.5.2/nook-v1.5.2.apk)** (arm64, Android 8.0+), or see the [v1.5.2 release](https://github.com/amar3ndar/nook-android/releases/tag/v1.5.2). Nook was called "Zen for Android" up to v1.3; Nook installs as a separate app, so use the desktop import to bring your spaces over, then uninstall the old one.
+1. Download **[nook-v1.6.apk](https://github.com/amar3ndar/nook-android/releases/download/v1.6/nook-v1.6.apk)** (arm64, Android 8.0+), or see the [v1.6 release](https://github.com/amar3ndar/nook-android/releases/tag/v1.6). Nook was called "Zen for Android" up to v1.3; Nook installs as a separate app, so use the desktop import to bring your spaces over, then uninstall the old one.
 2. Open it on your phone. If Android asks, allow your browser or file manager to install unknown apps.
 3. Open **Nook**. uBlock Origin installs itself in the background on the first launch (you need to be online).
 
@@ -83,6 +84,18 @@ Long-press a tab in the drawer for its menu:
 
 Long-press a folder to rename it, change its icon, or delete it (its pins are kept). To reorder items, choose **Reorder** from the space menu and drag the ≡ handles. Items can be reordered within their own section.
 
+### Isolated tabs
+
+An isolated tab (❄) has its own cookies, logins and site data. Open one in any of these ways:
+
+- **⋯ → New isolated tab**
+- Long-press a link → **Open in isolated tab**
+- Long-press a tab in the drawer → **Isolate this tab** (it reloads logged out). **Stop isolating** moves it back to its space's cookies
+
+Links and popups opened from an isolated tab share its cookies. When you close the last tab sharing them, you have a few seconds to undo, then the data is deleted. To keep an isolated login around, pin the tab: closing a pin only unloads it.
+
+Isolated tabs are not private tabs: their pages are saved in your history, they don't hide your IP address, and saved passwords, bookmarks and site permissions are shared with your other tabs.
+
 ### Importing from desktop Zen
 
 Your desktop spaces, folders, pinned tabs and essentials can be copied to your phone once:
@@ -96,6 +109,7 @@ What comes over: spaces (with names, icons, colours and containers), folders, pi
 ## Known limitations
 
 - No private browsing tabs yet.
+- Download link, Download image and copying or sharing an image from an isolated tab or space don't send your login, so they can fail for files that need one. A site's own download buttons work.
 - Passkeys depend on your passkey app accepting Nook. Google Password Manager only accepts browsers on Google's own list, so it doesn't work with Nook.
 - No sync with desktop Zen. The import is a one-time copy.
 - Only one level of folders (no folders inside folders).

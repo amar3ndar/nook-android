@@ -3,6 +3,7 @@ package dev.nezha.nook
 import android.content.Context
 import dev.nezha.nook.downloads.downloadsMiddleware
 import dev.nezha.nook.sidebar.SidebarStore
+import dev.nezha.nook.sidebar.isIsolatedContext
 import dev.nezha.nook.toolbar.SearchEngine
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import mozilla.components.feature.session.middleware.LastAccessMiddleware
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.RecentlyClosedAction
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.feature.session.SessionUseCases
@@ -91,14 +93,27 @@ class Components(private val context: Context) {
 
     /** Must run before RecentlyClosedMiddleware, which stores whatever AddClosedTabsAction carries. */
     private val skipUnloadedTabs: Middleware<BrowserState, BrowserAction> = { _, next, action ->
-        if (action is RecentlyClosedAction.AddClosedTabsAction && action.tabs.any { it.state.id in unloadingTabIds }) {
+        // Isolated tabs are left out too: their data is wiped after closing, so they would come back logged out.
+        val skip = { tab: mozilla.components.browser.state.state.recover.TabState -> tab.id in unloadingTabIds || isIsolatedContext(tab.contextId) }
+        if (action is RecentlyClosedAction.AddClosedTabsAction && action.tabs.any { skip(it.state) }) {
             val ids = action.tabs.map { it.state.id }.toSet()
-            val kept = action.tabs.filter { it.state.id !in unloadingTabIds }
+            val kept = action.tabs.filterNot { skip(it.state) }
             unloadingTabIds -= ids
             if (kept.isNotEmpty()) next(action.copy(tabs = kept))
         } else {
             next(action)
         }
+    }
+
+    /**
+     * Popups (WindowFeature) load in their opener's container but are added without its contextId, so after a restart
+     * they would reload with the wrong cookies. Copy it from the opener.
+     */
+    private val popupContainer: Middleware<BrowserState, BrowserAction> = { store, next, action ->
+        val parent = (action as? TabListAction.AddTabAction)?.tab?.takeIf { it.contextId == null }?.parentId
+            ?.let { id -> store.state.tabs.find { it.id == id } }
+        if (parent?.contextId == null) next(action)
+        else next((action as TabListAction.AddTabAction).let { it.copy(tab = it.tab.copy(contextId = parent.contextId)) })
     }
 
     val recentlyClosed by lazy { RecentlyClosedTabsStorage(context, engine, LogCrashReporting) }
@@ -131,7 +146,7 @@ class Components(private val context: Context) {
 
     val store by lazy {
         BrowserStore(
-            middleware = EngineMiddleware.create(engine, appScope) + listOf(
+            middleware = listOf(popupContainer) + EngineMiddleware.create(engine, appScope) + listOf(
                 LastAccessMiddleware(), // feeds tab.lastAccess, used by inactive-tab auto-close
                 UndoMiddleware(), // removed tabs reach Recently closed when its undo window ends
                 skipUnloadedTabs,
@@ -147,7 +162,7 @@ class Components(private val context: Context) {
     val fetchClient by lazy { GeckoViewFetchClient(context) }
     val icons by lazy { BrowserIcons(context, fetchClient) }
 
-    /** Wipes cookies/storage of a space's container (space deleted or isolation turned off). */
+    /** Wipes cookies/storage of a container (space deleted or isolation turned off, isolated tab gone). */
     fun clearContainerData(contextId: String) =
         GeckoRuntime.getDefault(context).storageController.clearDataForSessionContext(contextId)
 
